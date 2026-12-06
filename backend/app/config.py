@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     cors_origins: str = "*"
     # Health check: testa se a internet (fontes de ISBN) está acessível
     verificar_internet: bool = True
+    # Pasta compartilhada com o serviço de backup (estado.json e arquivos). Vazio = sem backup.
+    backup_dir: str | None = None
 
     # ---- Segurança / login ----
     # Chave que assina as sessões. Sem ela, uma chave temporária é gerada e todos

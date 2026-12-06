@@ -19,6 +19,7 @@ from fastapi import APIRouter, Response
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import text
 
+from .. import backups
 from ..config import settings
 from ..db import engine
 from ..migracoes import configuracao_alembic
@@ -99,6 +100,9 @@ async def health(response: Response):
         {"id": "armazenamento", "nome": "Fotos", **await run_in_threadpool(_armazenamento)},
         {"id": "internet", "nome": "Internet", **await _internet()},
     ]
+    backup = await run_in_threadpool(backups.situacao)  # nunca derruba o health (sem 503)
+    if backup:
+        componentes.append({"id": "backup", "nome": "Backup", **backup})
     componentes.insert(0, {"id": "servidor", "nome": "Servidor", "status": OK,
                            "detalhe": "Respondendo", "latencia_ms": _ms(t0)})
     estados = {c["status"] for c in componentes}

@@ -326,3 +326,70 @@ def test_upload_capa(admin):
     assert r.status_code == 200
     nome = r.json()["capa_arquivo"]
     assert admin.get(f"/api/uploads/{nome}").status_code == 200
+
+
+# ---------------------------------------------------------------- backup
+def _estado_backup(pasta, **extra):
+    import json
+    from datetime import datetime, timedelta, timezone
+    agora = datetime.now(timezone.utc)
+    estado = {
+        "servico_atualizado_em": agora.isoformat(),
+        "config": {"agenda": "0 22 * * *", "manter_local": 7, "manter_nuvem": 30,
+                   "destino": "gdrive:Backups", "criptografado": True},
+        "proximas": [(agora + timedelta(hours=h)).isoformat() for h in (5, 29, 53)],
+        "ultimo_sucesso": {"status": "ok", "fim": (agora - timedelta(hours=3)).isoformat()},
+        "ultimo": {"status": "ok"},
+        "em_andamento": None,
+    }
+    estado.update(extra)
+    (pasta / "estado.json").write_text(json.dumps(estado), encoding="utf-8")
+
+
+def test_backup(admin, operador, tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from app.config import settings
+    monkeypatch.setattr(settings, "backup_dir", str(tmp_path))
+
+    def saude_backup():
+        comp = {c["id"]: c for c in admin.get("/api/health").json()["componentes"]}
+        return comp["backup"]["status"], comp["backup"]["detalhe"]
+
+    assert saude_backup() == ("aviso", "Serviço de backup ainda não iniciou")
+    _estado_backup(tmp_path)
+    assert saude_backup()[0] == "ok" and "nuvem" in saude_backup()[1]
+    velho = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat()
+    _estado_backup(tmp_path, ultimo_sucesso={"fim": velho})
+    assert saude_backup()[0] == "aviso" and "atrasado" in saude_backup()[1]
+    _estado_backup(tmp_path, ultimo={"status": "falha", "mensagem": "x"})
+    assert saude_backup()[0] == "falha"
+    _estado_backup(tmp_path, servico_atualizado_em=velho)
+    assert saude_backup() == ("falha", "Serviço de backup parado")
+    assert admin.get("/api/health").status_code == 200  # backup nunca derruba o health
+
+    # tela: só administrador
+    assert operador.get("/api/backups").status_code == 403
+    assert operador.post("/api/backups/agora").status_code == 403
+    assert admin.post("/api/backups/agora").status_code == 503  # serviço parado
+
+    _estado_backup(tmp_path)
+    (tmp_path / "arquivos").mkdir()
+    (tmp_path / "arquivos" / "livraria-2026-12-06_220000.tar.gz.gpg").write_bytes(b"dados")
+    (tmp_path / "arquivos" / "outro.txt").write_text("não listar")
+    (tmp_path / "segredo.txt").write_text("não baixar")
+    dados = admin.get("/api/backups").json()
+    assert dados["servico_ativo"] is True
+    assert [a["nome"] for a in dados["arquivos"]] == ["livraria-2026-12-06_220000.tar.gz.gpg"]
+    assert dados["arquivos"][0]["criptografado"] is True
+
+    r = admin.post("/api/backups/agora")
+    assert r.status_code == 202
+    assert (tmp_path / ".pedido-backup").read_text(encoding="utf-8") == "manual (admin)"
+    assert admin.post("/api/backups/agora").status_code == 409  # já pedido
+
+    r = admin.get("/api/backups/arquivos/livraria-2026-12-06_220000.tar.gz.gpg")
+    assert r.status_code == 200 and r.content == b"dados"
+    assert admin.get("/api/backups/arquivos/..%2Fsegredo.txt").status_code == 404
+    assert admin.get("/api/backups/arquivos/outro.txt").status_code == 404
+    assert operador.get("/api/backups/arquivos/livraria-2026-12-06_220000.tar.gz.gpg").status_code == 403

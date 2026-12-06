@@ -9,7 +9,7 @@ const ESTADO = {
   falha: 'Fora do ar',
   verificando: 'Verificando…',
 }
-const CURTO = { servidor: 'Servidor', banco: 'Banco', armazenamento: 'Fotos', internet: 'Internet' }
+const CURTO = { servidor: 'Servidor', banco: 'Banco', armazenamento: 'Fotos', internet: 'Internet', backup: 'Backup' }
 const RESUMO = {
   ok: 'Tudo funcionando',
   aviso: 'Atenção em algum item',

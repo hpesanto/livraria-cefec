@@ -94,7 +94,7 @@ responder, o login usa essas mesmas máximas como reserva.
 ## Situação do sistema (health check)
 
 O rodapé mostra, em todas as telas, um indicador por componente — **Servidor**, **Banco**, **Fotos**
-(espaço/permissão da pasta de fotos) e **Internet** (fontes de ISBN) — atualizado a cada 30 s; clique para
+(espaço/permissão da pasta de fotos) e **Internet** (fontes de ISBN) e **Backup** — atualizado a cada 30 s; clique para
 ver detalhes e tempos de resposta. Verde = ok, amarelo = lento/atenção, vermelho piscando = fora do ar.
 
 `GET /api/health` (público) devolve o mesmo em JSON: **200** se servidor e banco estão ok (sem internet o
@@ -144,9 +144,10 @@ backend/
     main.py            # FastAPI, rotas e arquivos de upload
     models.py          # Livro, ItemEstoque, MovimentoEstoque, Venda, ItemVenda
     schemas.py         # contratos da API (Pydantic)
-    routers/           # livros, estoque, vendas, relatorios
+    routers/           # livros, estoque, vendas, relatorios, usuarios, mensagens, backups, saude
     services/          # isbn (validação), consulta_isbn (internet), estoque, texto
   tests/test_api.py
+backup/                # serviço de backup (servico.py) e restauração (restaurar.py)
 frontend/
   src/pages/           # Venda, Catalogo, LivroForm, Estoque, Relatorios
   src/components/BarcodeScanner.jsx
@@ -154,9 +155,51 @@ docs/PROPOSTA.md       # sugestões técnicas/funcionais e roadmap
 docker-compose.yml
 ```
 
-## Backup
+## Backup e recuperação
 
-```bash
-docker compose exec db pg_dump -U livraria livraria > backup_$(date +%F).sql
+O serviço `backup` (container próprio) faz, na hora agendada ou quando o administrador pede na tela **Backup**:
+
+1. cópia do banco (`pg_dump`) e das fotos dos livros;
+2. **teste de restauração** da cópia num banco temporário (prova que o arquivo serve);
+3. pacote único `livraria-AAAA-MM-DD_HHMMSS.tar.gz` com um manifesto (versão do banco, quantidade de
+   registros por tabela, checksums), **criptografado** (AES-256) quando há `BACKUP_SENHA` (`.gpg`);
+4. envio para a nuvem (Google Drive, OneDrive… via [rclone](https://rclone.org));
+5. limpeza das versões antigas: guarda `BACKUP_MANTER_LOCAL` aqui e `BACKUP_MANTER_NUVEM` na nuvem.
+
+Tudo é configurado no `.env` (veja as variáveis `BACKUP_*` no `.env.example`): agenda no formato cron
+(`0 22 * * *` = todo dia às 22h), quantidade de versões, destino e senha. A tela **Backup** mostra a
+configuração, o próximo horário, o histórico (com o motivo de cada falha) e permite baixar os arquivos.
+O rodapé ganha o indicador **Backup** (amarelo se atrasado ou só local; vermelho se falhou ou o serviço parou).
+Depois de mudar o `.env`: `docker compose up -d backup`.
+
+### Enviar para o Google Drive
+
+O Google não aceita usuário e senha em programas; a autorização é feita uma vez no navegador:
+
+```powershell
+.\autorizar-backup.bat
 ```
-Faça também cópia do volume `uploads` (fotos). Veja o roadmap em `docs/PROPOSTA.md`.
+
+O navegador abre, você entra com a conta Google que vai guardar os backups e clica em **Permitir**. O acesso
+fica restrito aos arquivos criados pelo backup (escopo `drive.file`). O script grava a autorização, define
+`BACKUP_DESTINO=gdrive:LivrariaCEFEC/Backups` e, se faltar, gera a `BACKUP_SENHA`.
+**Guarde a BACKUP_SENHA fora deste computador** (gerenciador de senhas): sem ela, os backups não abrem.
+
+**OneDrive** (ou outro provedor do rclone): `docker compose run --rm backup rclone config`, crie um remoto
+chamado `onedrive` (responda *n* em "auto config" e siga a instrução de rodar `rclone authorize "onedrive"`
+num computador com navegador), depois `BACKUP_DESTINO=onedrive:LivrariaCEFEC/Backups` no `.env`.
+
+### Recuperar tudo (perda do banco ou computador novo)
+
+1. Instale o Docker Desktop e baixe o sistema: `git clone https://github.com/hpesanto/livraria-cefec.git`
+2. Crie o `.env` a partir do `.env.example` com a **mesma `BACKUP_SENHA`** (e `BACKUP_DESTINO`, se for baixar da nuvem).
+3. Copie o arquivo de backup para `backups\arquivos\` — ou, para baixar da nuvem, rode antes `autorizar-backup.bat`.
+4. Rode `restaurar.bat` (ou `restaurar.bat -DaNuvem`) e escolha o backup.
+
+O script faz um backup de segurança do estado atual (`…-seguranca`, dá para desfazer), para a aplicação,
+recria o banco, restaura, **confere as contagens com o manifesto**, repõe as fotos e sobe tudo de novo (as
+migrações pendentes são aplicadas automaticamente). Para só conferir um backup sem mexer no sistema:
+
+```powershell
+.\restaurar.bat -Banco livraria_teste
+```

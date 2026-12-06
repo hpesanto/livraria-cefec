@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 import BoasVindas from './components/BoasVindas.jsx'
+import Backup from './pages/Backup.jsx'
 import Rodape from './components/Rodape.jsx'
 import Catalogo from './pages/Catalogo.jsx'
 import Estoque from './pages/Estoque.jsx'
@@ -20,6 +21,7 @@ const MENU = [
   ['relatorios', 'Relatórios', true],   // true = só administrador
   ['usuarios', 'Usuários', true],
   ['mensagens', 'Mensagens', true],
+  ['backup', 'Backup', true],
 ]
 
 export default function App() {
@@ -99,6 +101,7 @@ export default function App() {
         {pagina === 'relatorios' && admin && <Relatorios />}
         {pagina === 'usuarios' && admin && <Usuarios />}
         {pagina === 'mensagens' && admin && <Mensagens />}
+        {pagina === 'backup' && admin && <Backup />}
       </main>
 
       {boasVindas && <BoasVindas usuario={usuario} ultimoAcesso={boasVindas.ultimoAcesso} onFechar={fecharBoasVindas} />}

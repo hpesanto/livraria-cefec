@@ -27,9 +27,11 @@ services:
       ADMIN_LOGIN: ${ADMIN_LOGIN:-admin}
       ADMIN_NOME: ${ADMIN_NOME:-Administrador}
       ADMIN_SENHA: ${ADMIN_SENHA:-}
+      BACKUP_DIR: /backups
       TZ: America/Sao_Paulo
     volumes:
       - uploads:/data/uploads
+      - ./backups:/backups   # lê a situação dos backups e pede "backup agora"
     depends_on:
       db:
         condition: service_healthy
@@ -55,6 +57,39 @@ services:
       timeout: 5s
       retries: 3
 
+  # Backup agendado do banco + fotos, com teste de restauração, criptografia,
+  # envio para a nuvem (rclone) e versões. Arquivos locais em ./backups/arquivos
+  backup:
+    build: ./backup
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-livraria}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-livraria}
+      PGDATABASE: ${POSTGRES_DB:-livraria}
+      BACKUP_AGENDA: ${BACKUP_AGENDA:-0 22 * * *}
+      BACKUP_MANTER_LOCAL: ${BACKUP_MANTER_LOCAL:-7}
+      BACKUP_MANTER_NUVEM: ${BACKUP_MANTER_NUVEM:-30}
+      BACKUP_DESTINO: ${BACKUP_DESTINO:-}
+      BACKUP_SENHA: ${BACKUP_SENHA:-}
+      BACKUP_VERIFICAR: ${BACKUP_VERIFICAR:-true}
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./backups:/backups
+      - uploads:/dados/uploads
+      - backup_config:/config      # autorização da nuvem (rclone.conf)
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # o serviço atualiza estado.json a cada ~30 s
+      test: ["CMD", "python3", "-c", "import os,time,sys; sys.exit(0 if time.time()-os.path.getmtime('/backups/estado.json') < 120 else 1)"]
+      interval: 60s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
 volumes:
   pgdata:
   uploads:
+  backup_config:

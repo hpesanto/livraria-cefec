@@ -50,6 +50,10 @@ export const api = {
   criarMensagem: (d) => req('POST', '/api/mensagens', d),
   atualizarMensagem: (id, d) => req('PUT', `/api/mensagens/${id}`, d),
   excluirMensagem: (id) => req('DELETE', `/api/mensagens/${id}`),
+  // backup (administrador)
+  backups: () => req('GET', '/api/backups'),
+  backupAgora: () => req('POST', '/api/backups/agora'),
+  urlBackup: (nome) => `/api/backups/arquivos/${encodeURIComponent(nome)}`,
   // livros
   isbn: (codigo) => req('GET', `/api/isbn/${encodeURIComponent(codigo)}`),
   livros: (params = {}) => req('GET', `/api/livros${qs(params)}`),

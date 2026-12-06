@@ -175,6 +175,16 @@ button.link { background: none; border: none; color: var(--azul); padding: 4px 8
 .entrega-senha p { display: flex; justify-content: space-between; margin: 4px 0; }
 .entrega-senha b { font-family: ui-monospace, Consolas, monospace; font-size: 1.2rem; letter-spacing: .05em; }
 
+/* ---------- backup ---------- */
+.aviso-backup { color: #8a5a00; background: #fdf0d2; padding: 8px 10px; border-radius: 8px; }
+.erro-texto { color: var(--vermelho); }
+.backup-andamento { display: flex; align-items: center; gap: 8px; }
+.backup-andamento i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--verde); border-right-color: transparent;
+  animation: girar .8s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+.ajuda-backup { margin-top: 16px; background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 10px 14px; }
+.ajuda-backup summary { cursor: pointer; font-weight: 600; }
+
 /* ---------- mensagens do login ---------- */
 .login-acolhida blockquote { animation: surgir .5s ease-out; min-height: 1em; }
 .fonte-mensagem { display: block; margin-top: 4px; font-size: .8rem; color: inherit; opacity: .65;

@@ -7,7 +7,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: #f6f8fb; }
 header { display: flex; gap: 12px; align-items: center; justify-content: space-between; height: var(--topo);
-  padding: 0 12px; background: var(--azul); color: #fff; position: sticky; top: 0; z-index: 26; }
+  padding: 0 12px; background: var(--azul); color: #fff; flex-shrink: 0; position: relative; z-index: 26; }
 .topo-marca { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .botao-menu { display: grid; place-items: center; padding: 6px; background: transparent; color: #fff; border-color: transparent; }
 .botao-menu:hover { background: #ffffff1f; }
@@ -17,7 +17,7 @@ header { display: flex; gap: 12px; align-items: center; justify-content: space-b
 .corpo { flex: 1; display: flex; min-height: 0; }
 .corpo > main { flex: 1; min-width: 0; }
 .menu-lateral { width: var(--menu); flex-shrink: 0; display: flex; flex-direction: column; background: #fff;
-  border-right: 1px solid var(--borda); position: sticky; top: var(--topo); height: calc(100vh - var(--topo));
+  border-right: 1px solid var(--borda);
   overflow: hidden auto; transition: width .18s ease, transform .2s ease; z-index: 4; }
 .menu-lateral nav { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 12px 8px; }
 .menu-secao { display: flex; flex-direction: column; gap: 2px; }
@@ -45,9 +45,13 @@ header { display: flex; gap: 12px; align-items: center; justify-content: space-b
   .menu-fundo { display: block; position: fixed; inset: var(--topo) 0 0 0; background: #0006; z-index: 24; }
   .texto-sair { display: none; }
 }
-.app { min-height: 100vh; display: flex; flex-direction: column; }
-.app > main { flex: 1; width: 100%; }
+/* A aplicação ocupa exatamente a janela: topo e rodapé sempre visíveis; só o conteúdo rola. */
+.app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.app > .rodape { flex-shrink: 0; }
+.app > .carregando, .app > .login-pagina { min-height: 0; overflow-y: auto; }
 main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+.corpo > main { max-width: none; margin: 0; overflow-y: auto; }
+.corpo > main > * { max-width: 1200px; margin-left: auto; margin-right: auto; }
 h2 { margin: 8px 0 12px; }
 button, .botao { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--borda);
   background: #fff; cursor: pointer; text-decoration: none; color: inherit; display: inline-block; }
@@ -98,7 +102,7 @@ legend { font-weight: 600; padding: 0 6px; }
 .acoes { display: flex; gap: 8px; justify-content: flex-end; }
 
 .pdv { display: grid; grid-template-columns: 1fr 340px; gap: 16px; align-items: start; }
-.pdv-dir { background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 14px; position: sticky; top: 70px; }
+.pdv-dir { background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 14px; position: sticky; top: 0; }
 .pdv-dir p { display: flex; justify-content: space-between; margin: 6px 0; }
 .pdv-dir .total { font-size: 1.5rem; font-weight: 700; }
 .formas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0; }
@@ -142,7 +146,7 @@ tr.alerta td { background: var(--amarelo); }
 .login-pagina { flex: 1; display: grid; grid-template-columns: 1.1fr 1fr; background: #f6f8fb; }
 .login-pagina.so-cartao { grid-template-columns: 1fr; place-items: center; padding: 16px;
   background: linear-gradient(160deg, var(--azul-claro), #fdf6e7); }
-.login-acolhida { position: relative; overflow: hidden; color: #fff; padding: 48px; display: flex; flex-direction: column; justify-content: space-between;
+.login-acolhida { position: relative; overflow: hidden; color: #fff; padding: clamp(20px, 6vh, 48px) 48px; display: flex; flex-direction: column; justify-content: space-between;
   background: radial-gradient(circle at 80% 15%, #f3c86a55 0, transparent 45%), linear-gradient(160deg, #2f4a6d 0%, #1d3150 70%, #162640 100%); }
 .login-acolhida::after { content: '📖'; position: absolute; right: -40px; bottom: -50px; font-size: 260px; opacity: .07; transform: rotate(-12deg); }
 .login-marca { display: flex; gap: 12px; align-items: center; }
@@ -153,8 +157,8 @@ tr.alerta td { background: var(--amarelo); }
 .login-acolhida cite { display: block; margin-top: 14px; font-size: 1rem; font-style: normal; opacity: .8; font-family: system-ui, sans-serif; }
 .login-rodape { margin: 0; opacity: .7; font-size: .9rem; }
 
-.login-cartao { align-self: center; justify-self: center; width: min(420px, 100%); padding: 32px 28px; margin: 16px;
-  display: flex; flex-direction: column; gap: 14px; background: #fff; border-radius: 18px; box-shadow: 0 12px 40px #1d315022;
+.login-cartao { align-self: center; justify-self: center; width: min(420px, 100%); padding: clamp(16px, 4vh, 32px) 28px; margin: clamp(8px, 2vh, 16px);
+  display: flex; flex-direction: column; gap: clamp(8px, 1.8vh, 14px); background: #fff; border-radius: 18px; box-shadow: 0 12px 40px #1d315022;
   animation: surgir .4s ease-out; }
 .modal-corpo .login-cartao { box-shadow: none; padding: 4px; margin: 0; width: 100%; }
 .login-cartao h1 { margin: 0; font-size: 1.55rem; line-height: 1.25; color: var(--azul); }
@@ -313,4 +317,20 @@ textarea { resize: vertical; }
   .campos { grid-template-columns: 1fr 1fr; }
   .pdv-dir { position: static; }
   .lista-livros { grid-template-columns: 1fr; }
+}
+
+/* Janelas baixas (notebooks, zoom do Windows): tudo um pouco mais compacto para caber sem rolar */
+@media (max-height: 700px) {
+  .login-acolhida blockquote { font-size: 1.35rem; }
+  .login-cartao h1 { font-size: 1.3rem; }
+  .login-cartao input { padding: 9px 12px; }
+  .login-cartao .login-conhecido { padding: 6px 10px; }
+  .menu-lateral nav { gap: 8px; padding: 8px; }
+  .menu-lateral button { padding: 7px 12px; }
+  .menu-lateral .menu-recolher { padding: 8px 20px; }
+  .corpo > main { padding-top: 10px; padding-bottom: 10px; }
+}
+@media (max-height: 560px) {
+  .login-acolhida blockquote { font-size: 1.15rem; }
+  .login-acolhida::after { display: none; }
 }

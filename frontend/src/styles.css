@@ -175,6 +175,26 @@ button.link { background: none; border: none; color: var(--azul); padding: 4px 8
 .entrega-senha p { display: flex; justify-content: space-between; margin: 4px 0; }
 .entrega-senha b { font-family: ui-monospace, Consolas, monospace; font-size: 1.2rem; letter-spacing: .05em; }
 
+/* ---------- mensagens do login ---------- */
+.login-acolhida blockquote { animation: surgir .5s ease-out; min-height: 1em; }
+.fonte-mensagem { display: block; margin-top: 4px; font-size: .8rem; color: inherit; opacity: .65;
+  font-family: system-ui, sans-serif; font-style: italic; }
+.lista-mensagens { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.cartao-mensagem { display: flex; flex-direction: column; gap: 8px; background: #fff; border: 1px solid var(--borda);
+  border-left: 4px solid #d99a2b; border-radius: 12px; padding: 14px 16px; }
+.cartao-mensagem.inativo { opacity: .6; border-left-color: var(--borda); }
+.cartao-mensagem blockquote { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 1.1rem; line-height: 1.4; color: var(--azul); }
+.cartao-mensagem .autoria { margin: 0; color: var(--cinza); font-size: .88rem; }
+.rodape-cartao { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; flex-wrap: wrap; }
+.etiqueta.ativa { background: #e7f5ec; color: var(--verde); }
+.campos-duplos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+textarea { resize: vertical; }
+.previa-login { border-radius: 12px; padding: 14px 18px; color: #fff;
+  background: radial-gradient(circle at 85% 10%, #f3c86a55 0, transparent 50%), linear-gradient(160deg, #2f4a6d, #1d3150); }
+.previa-login > small { color: #ffffffaa; text-transform: uppercase; letter-spacing: .08em; font-size: .68rem; }
+.previa-login blockquote { margin: 6px 0 0; font-family: Georgia, 'Times New Roman', serif; font-size: 1.15rem; line-height: 1.35; }
+.previa-login cite { display: block; margin-top: 8px; font-style: normal; font-size: .85rem; opacity: .8; font-family: system-ui, sans-serif; }
+
 /* ---------- rodapé / assinatura HP Tech ---------- */
 .rodape { display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 4px 16px; min-height: 40px; background: #fff; border-top: 1px solid var(--borda); }
@@ -237,6 +257,7 @@ button.link { background: none; border: none; color: var(--azul); padding: 4px 8
   .dados-empresa dd { margin-bottom: 8px; }
   .assinatura small { display: none; }
   .indicador.item { display: none; }
+  .lista-mensagens, .campos-duplos { grid-template-columns: 1fr; }
   .indicador.geral { display: inline-flex; }
   .pdv, .colunas, .grade-livro { grid-template-columns: 1fr; }
   .campos { grid-template-columns: 1fr 1fr; }

@@ -6,6 +6,7 @@ import Catalogo from './pages/Catalogo.jsx'
 import Estoque from './pages/Estoque.jsx'
 import LivroForm from './pages/LivroForm.jsx'
 import Login from './pages/Login.jsx'
+import Mensagens from './pages/Mensagens.jsx'
 import Relatorios from './pages/Relatorios.jsx'
 import TrocarSenha from './pages/TrocarSenha.jsx'
 import Usuarios from './pages/Usuarios.jsx'
@@ -18,6 +19,7 @@ const MENU = [
   ['estoque', 'Estoque'],
   ['relatorios', 'Relatórios', true],   // true = só administrador
   ['usuarios', 'Usuários', true],
+  ['mensagens', 'Mensagens', true],
 ]
 
 export default function App() {
@@ -96,6 +98,7 @@ export default function App() {
         {pagina === 'estoque' && <Estoque ir={ir} />}
         {pagina === 'relatorios' && admin && <Relatorios />}
         {pagina === 'usuarios' && admin && <Usuarios />}
+        {pagina === 'mensagens' && admin && <Mensagens />}
       </main>
 
       {boasVindas && <BoasVindas usuario={usuario} ultimoAcesso={boasVindas.ultimoAcesso} onFechar={fecharBoasVindas} />}

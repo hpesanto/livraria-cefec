@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .db import SessionLocal
 from .migracoes import migrar
-from .routers import auth, estoque, livros, relatorios, saude, usuarios, vendas
+from .routers import auth, estoque, livros, mensagens, relatorios, saude, usuarios, vendas
 from .seguranca import criar_admin_inicial, somente_admin, usuario_atual
 
 logging.basicConfig(level=logging.INFO)
@@ -38,6 +38,7 @@ app.include_router(estoque.router, dependencies=[Depends(usuario_atual)])
 app.include_router(vendas.router, dependencies=[Depends(usuario_atual)])
 app.include_router(relatorios.router, dependencies=[Depends(somente_admin)])
 app.include_router(usuarios.router)
+app.include_router(mensagens.router)  # sorteio público (login); cadastro só administrador
 
 # Fotos das capas: públicas (servirão também a um futuro catálogo no site)
 Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)

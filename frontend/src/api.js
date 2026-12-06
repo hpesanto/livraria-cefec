@@ -44,6 +44,12 @@ export const api = {
   criarUsuario: (d) => req('POST', '/api/usuarios', d),
   atualizarUsuario: (id, d) => req('PUT', `/api/usuarios/${id}`, d),
   redefinirSenha: (id, d) => req('POST', `/api/usuarios/${id}/redefinir-senha`, d),
+  // mensagens do login (sorteio público; cadastro só administrador)
+  mensagemAleatoria: () => req('GET', '/api/mensagens/aleatoria', undefined, { semAvisoSessao: true }),
+  mensagens: () => req('GET', '/api/mensagens'),
+  criarMensagem: (d) => req('POST', '/api/mensagens', d),
+  atualizarMensagem: (id, d) => req('PUT', `/api/mensagens/${id}`, d),
+  excluirMensagem: (id) => req('DELETE', `/api/mensagens/${id}`),
   // livros
   isbn: (codigo) => req('GET', `/api/isbn/${encodeURIComponent(codigo)}`),
   livros: (params = {}) => req('GET', `/api/livros${qs(params)}`),

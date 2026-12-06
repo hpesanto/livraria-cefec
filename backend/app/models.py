@@ -75,6 +75,21 @@ class Usuario(Base):
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class Mensagem(Base):
+    """Mensagem de acolhida exibida na tela de login (editável pelo administrador)."""
+    __tablename__ = "mensagens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    texto: Mapped[str] = mapped_column(String(400))
+    autor: Mapped[str | None] = mapped_column(String(150))   # ex.: Allan Kardec, Emmanuel
+    fonte: Mapped[str | None] = mapped_column(String(200))   # ex.: O Evangelho segundo o Espiritismo, cap. XV
+    ativa: Mapped[bool] = mapped_column(Boolean, default=True)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class Livro(Base):
     __tablename__ = "livros"
 

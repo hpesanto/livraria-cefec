@@ -55,6 +55,26 @@ class RedefinirSenhaIn(BaseModel):
     senha_provisoria: str = Field(max_length=200)
 
 
+# ---------- Mensagens do login ----------
+class MensagemIn(BaseModel):
+    texto: str = Field(min_length=3, max_length=400)
+    autor: str | None = Field(default=None, max_length=150)
+    fonte: str | None = Field(default=None, max_length=200)
+    ativa: bool = True
+
+
+class MensagemPublica(ORM):
+    texto: str
+    autor: str | None
+    fonte: str | None
+
+
+class MensagemOut(MensagemPublica):
+    id: int
+    ativa: bool
+    atualizado_em: datetime
+
+
 # ---------- Estoque ----------
 class ItemEstoqueBase(BaseModel):
     condicao: Condicao

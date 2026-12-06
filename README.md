@@ -84,6 +84,13 @@ npm run dev                                         # http://localhost:5173 (pro
   após 5 senhas erradas; trocar senha, mudar perfil ou desativar encerra as sessões abertas da pessoa.
   Defina `SECRET_KEY` no `.env` (veja `.env.example`). Cada venda e movimento de estoque registra quem fez.
 
+## Mensagens da tela de entrada
+
+A frase exibida no login é sorteada entre as mensagens **ativas** cadastradas pelo administrador na tela
+**Mensagens** (texto, autor e fonte, com prévia de como fica no login). Desativar tira do sorteio sem apagar.
+O sistema já vem com 4 máximas da Codificação (domínio público); se nenhuma estiver ativa ou o servidor não
+responder, o login usa essas mesmas máximas como reserva.
+
 ## Situação do sistema (health check)
 
 O rodapé mostra, em todas as telas, um indicador por componente — **Servidor**, **Banco**, **Fotos**

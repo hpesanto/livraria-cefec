@@ -31,7 +31,8 @@ export function quando(iso) {
   return `em ${d.toLocaleDateString('pt-BR')} às ${hora}`
 }
 
-// Máximas da Codificação Espírita (domínio público) para a tela de entrada
+// Mensagens da tela de entrada: vêm do banco (cadastradas pelo administrador em "Mensagens").
+// Esta lista é só a reserva, usada se o servidor não responder ou não houver mensagem ativa.
 export const MAXIMAS = [
   { texto: 'Fora da caridade não há salvação.', autor: 'Allan Kardec' },
   { texto: 'Nascer, morrer, renascer ainda e progredir sem cessar, tal é a lei.', autor: 'Allan Kardec' },

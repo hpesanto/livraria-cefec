@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api.js'
 import { MAXIMAS, esquecer, inicial, lembrar, lerLembrado, saudacao } from '../sessao.js'
 
@@ -13,8 +13,14 @@ export default function Login({ onEntrar, aviso }) {
   const [enviando, setEnviando] = useState(false)
   const campoSenha = useRef(null)
   const campoLogin = useRef(null)
-  const maxima = useMemo(() => MAXIMAS[Math.floor(Math.random() * MAXIMAS.length)], [])
+  const [maxima, setMaxima] = useState(null)
   const { texto, emoji } = saudacao()
+
+  // Mensagem sorteada entre as cadastradas pelo administrador (reserva local se falhar)
+  useEffect(() => {
+    const reserva = () => MAXIMAS[Math.floor(Math.random() * MAXIMAS.length)]
+    api.mensagemAleatoria().then((m) => setMaxima(m || reserva())).catch(() => setMaxima(reserva()))
+  }, [])
 
   function outraPessoa() {
     esquecer()
@@ -48,10 +54,13 @@ export default function Login({ onEntrar, aviso }) {
           <span className="login-logo">📚</span>
           <div><strong>Livraria CEFEC</strong><small>Livros que iluminam caminhos</small></div>
         </div>
-        <blockquote>
-          “{maxima.texto}”
-          <cite>— {maxima.autor}</cite>
-        </blockquote>
+        {maxima ? (
+          <blockquote key={maxima.texto}>
+            “{maxima.texto}”
+            {maxima.autor && <cite>— {maxima.autor}</cite>}
+            {maxima.fonte && <small className="fonte-mensagem">{maxima.fonte}</small>}
+          </blockquote>
+        ) : <blockquote aria-hidden="true" />}
         <p className="login-rodape">Cadastro, estoque e vendas da livraria espírita</p>
       </section>
 

@@ -214,6 +214,37 @@ def test_admin_gerencia_usuarios(admin, operador):
     assert _entrar(operador, "maria", SENHA_OPERADOR).status_code == 200
 
 
+# ---------------------------------------------------------------- mensagens do login
+def test_mensagens_do_login(admin, operador):
+    # pública: a tela de login sorteia sem estar logado; já vem com as máximas iniciais
+    with TestClient(app) as anonimo:
+        m = anonimo.get("/api/mensagens/aleatoria").json()
+        assert m["texto"] and m["autor"] and "id" not in m
+        assert anonimo.get("/api/mensagens").status_code == 401
+        assert anonimo.post("/api/mensagens", json={"texto": "Oi"}).status_code == 401
+    assert operador.get("/api/mensagens").status_code == 403
+
+    iniciais = admin.get("/api/mensagens").json()
+    assert len(iniciais) == 4
+    nova = admin.post("/api/mensagens", json={"texto": "  Trabalho, solidariedade, tolerância.  ",
+                                              "autor": "Allan Kardec", "fonte": ""}).json()
+    assert nova["texto"] == "Trabalho, solidariedade, tolerância." and nova["fonte"] is None
+    assert admin.post("/api/mensagens", json={"texto": "  "}).status_code == 422
+
+    # desativando todas menos a nova, o sorteio só pode trazer a nova
+    for m in iniciais:
+        corpo = {k: m[k] for k in ("texto", "autor", "fonte")} | {"ativa": False}
+        assert admin.put(f"/api/mensagens/{m['id']}", json=corpo).status_code == 200
+    assert admin.get("/api/mensagens/aleatoria").json()["texto"] == nova["texto"]
+
+    # excluir a última ativa: o login fica sem mensagem (o front usa as padrão)
+    assert admin.delete(f"/api/mensagens/{nova['id']}").status_code == 204
+    assert admin.get("/api/mensagens/aleatoria").json() is None
+    for m in iniciais:  # restaura
+        corpo = {k: m[k] for k in ("texto", "autor", "fonte")} | {"ativa": True}
+        admin.put(f"/api/mensagens/{m['id']}", json=corpo)
+
+
 # ---------------------------------------------------------------- fluxo do MVP (como administrador)
 def test_fluxo_completo(admin):
     client = admin

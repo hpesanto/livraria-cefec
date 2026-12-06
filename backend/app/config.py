@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     # Tempo máximo (s) de cada consulta externa de ISBN
     isbn_timeout: float = 6.0
     cors_origins: str = "*"
+    # Health check: testa se a internet (fontes de ISBN) está acessível
+    verificar_internet: bool = True
 
     # ---- Segurança / login ----
     # Chave que assina as sessões. Sem ela, uma chave temporária é gerada e todos

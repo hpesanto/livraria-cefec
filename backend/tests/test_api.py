@@ -10,6 +10,7 @@ os.environ["UPLOAD_DIR"] = f"{_tmp}/uploads"
 os.environ["ADMIN_LOGIN"] = "admin"
 os.environ["ADMIN_SENHA"] = "provisoria1"
 os.environ["SECRET_KEY"] = "chave-de-teste"
+os.environ["VERIFICAR_INTERNET"] = "false"  # testes não dependem de internet
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -94,6 +95,30 @@ def test_sem_login_nada_funciona():
             assert c.get(url).status_code == 401, url
         assert c.get("/api/health").status_code == 200
         assert c.get("/api/auth/eu").status_code == 401
+
+
+def test_health_check():
+    with TestClient(app) as c:
+        r = c.get("/api/health")  # público: aparece também na tela de login
+        assert r.status_code == 200, r.text
+        dados = r.json()
+        assert dados["status"] == "ok"
+        status = {comp["id"]: comp["status"] for comp in dados["componentes"]}
+        assert status == {"servidor": "ok", "banco": "ok", "armazenamento": "ok", "internet": "ok"}
+        banco = next(comp for comp in dados["componentes"] if comp["id"] == "banco")
+        assert banco["detalhe"] == "Conectado" and banco["latencia_ms"] >= 0
+
+
+def test_health_check_banco_fora(monkeypatch):
+    from app.routers import saude
+
+    def quebrado():
+        raise RuntimeError("sem banco")
+    with TestClient(app) as c:  # sobe normal; o banco "cai" depois
+        monkeypatch.setattr(saude.engine, "connect", quebrado)
+        r = c.get("/api/health")
+        assert r.status_code == 503
+        assert r.json()["status"] == "falha"
 
 
 def test_login_errado_e_bloqueio(admin):

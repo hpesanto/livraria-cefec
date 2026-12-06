@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .db import SessionLocal
 from .migracoes import migrar
-from .routers import auth, estoque, livros, relatorios, usuarios, vendas
+from .routers import auth, estoque, livros, relatorios, saude, usuarios, vendas
 from .seguranca import criar_admin_inicial, somente_admin, usuario_atual
 
 logging.basicConfig(level=logging.INFO)
@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Livraria CEFEC", version="0.2.0", lifespan=lifespan,
+app = FastAPI(title="Livraria CEFEC", version="0.3.0", lifespan=lifespan,
               docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None,
               description="Cadastro, estoque e vendas da livraria espírita do CEFEC")
 
@@ -31,6 +31,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(","
                    allow_methods=["*"], allow_headers=["*"])
 
 # Públicas: login. Operador e administrador: balcão. Só administrador: relatórios e usuários.
+app.include_router(saude.router)
 app.include_router(auth.router)
 app.include_router(livros.router, dependencies=[Depends(usuario_atual)])
 app.include_router(estoque.router, dependencies=[Depends(usuario_atual)])
@@ -41,8 +42,3 @@ app.include_router(usuarios.router)
 # Fotos das capas: públicas (servirão também a um futuro catálogo no site)
 Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
 app.mount("/api/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
-
-
-@app.get("/api/health")
-def health():
-    return {"status": "ok"}

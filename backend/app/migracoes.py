@@ -13,9 +13,14 @@ BACKEND = Path(__file__).resolve().parent.parent
 REVISAO_MVP = "0001"  # esquema que o MVP criava com create_all, antes do Alembic
 
 
-def migrar() -> None:
+def configuracao_alembic() -> Config:
     cfg = Config(str(BACKEND / "alembic.ini"))
     cfg.set_main_option("script_location", str(Path(__file__).parent / "migrations"))
+    return cfg
+
+
+def migrar() -> None:
+    cfg = configuracao_alembic()
     with engine.begin() as conexao:
         cfg.attributes["connection"] = conexao
         tabelas = set(inspect(conexao).get_table_names())

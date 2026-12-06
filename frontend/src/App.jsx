@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 import BoasVindas from './components/BoasVindas.jsx'
+import Rodape from './components/Rodape.jsx'
 import Catalogo from './pages/Catalogo.jsx'
 import Estoque from './pages/Estoque.jsx'
 import LivroForm from './pages/LivroForm.jsx'
@@ -56,18 +57,20 @@ export default function App() {
 
   const fecharBoasVindas = useCallback(() => setBoasVindas(null), [])
 
-  if (usuario === undefined) return <div className="carregando">📚</div>
-  if (!usuario) return <Login onEntrar={aoEntrar} aviso={aviso} />
+  const comRodape = (conteudo) => <div className="app">{conteudo}<Rodape /></div>
+
+  if (usuario === undefined) return comRodape(<div className="carregando">📚</div>)
+  if (!usuario) return comRodape(<Login onEntrar={aoEntrar} aviso={aviso} />)
   if (usuario.deve_trocar_senha) {
-    return <TrocarSenha usuario={usuario} obrigatoria primeiroAcesso={!boasVindas?.ultimoAcesso}
-                        onConcluir={setUsuario} onCancelar={sair} />
+    return comRodape(<TrocarSenha usuario={usuario} obrigatoria primeiroAcesso={!boasVindas?.ultimoAcesso}
+                                  onConcluir={setUsuario} onCancelar={sair} />)
   }
 
   const admin = ehAdmin(usuario)
   const menu = MENU.filter(([, , soAdmin]) => admin || !soAdmin)
   const pagina = menu.some(([k]) => k === tela.pagina) || tela.pagina === 'livro' ? tela.pagina : 'venda'
 
-  return (
+  return comRodape(
     <SessaoContext.Provider value={{ usuario }}>
       <header>
         <strong>📚 Livraria CEFEC</strong>

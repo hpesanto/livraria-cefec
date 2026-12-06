@@ -84,6 +84,16 @@ npm run dev                                         # http://localhost:5173 (pro
   após 5 senhas erradas; trocar senha, mudar perfil ou desativar encerra as sessões abertas da pessoa.
   Defina `SECRET_KEY` no `.env` (veja `.env.example`). Cada venda e movimento de estoque registra quem fez.
 
+## Situação do sistema (health check)
+
+O rodapé mostra, em todas as telas, um indicador por componente — **Servidor**, **Banco**, **Fotos**
+(espaço/permissão da pasta de fotos) e **Internet** (fontes de ISBN) — atualizado a cada 30 s; clique para
+ver detalhes e tempos de resposta. Verde = ok, amarelo = lento/atenção, vermelho piscando = fora do ar.
+
+`GET /api/health` (público) devolve o mesmo em JSON: **200** se servidor e banco estão ok (sem internet o
+balcão continua vendendo) e **503** se o banco cair. O Docker usa esse endpoint: `docker compose ps` mostra
+`healthy`/`unhealthy`, e o `web` só sobe depois que a API está saudável.
+
 ## Migrações do banco (Alembic)
 
 A API aplica as migrações sozinha ao iniciar. Para criar uma nova depois de mudar `models.py`:

@@ -92,7 +92,93 @@ tr.alerta td { background: var(--amarelo); }
 .modal-corpo { background: #fff; border-radius: 12px; padding: 16px; width: min(640px, 100%); max-height: 90vh; overflow: auto; }
 .leitor { width: 100%; min-height: 200px; }
 
+/* ---------- login / boas-vindas ---------- */
+.carregando { min-height: 100vh; display: grid; place-items: center; font-size: 48px; animation: pulsar 1.2s ease-in-out infinite; }
+@keyframes pulsar { 50% { opacity: .35; } }
+@keyframes surgir { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.login-pagina { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; background: #f6f8fb; }
+.login-pagina.so-cartao { grid-template-columns: 1fr; place-items: center; padding: 16px;
+  background: linear-gradient(160deg, var(--azul-claro), #fdf6e7); }
+.login-acolhida { position: relative; overflow: hidden; color: #fff; padding: 48px; display: flex; flex-direction: column; justify-content: space-between;
+  background: radial-gradient(circle at 80% 15%, #f3c86a55 0, transparent 45%), linear-gradient(160deg, #2f4a6d 0%, #1d3150 70%, #162640 100%); }
+.login-acolhida::after { content: '📖'; position: absolute; right: -40px; bottom: -50px; font-size: 260px; opacity: .07; transform: rotate(-12deg); }
+.login-marca { display: flex; gap: 12px; align-items: center; }
+.login-marca strong { font-size: 1.35rem; display: block; }
+.login-marca small { color: inherit; opacity: .8; font-size: .9rem; }
+.login-logo { width: 52px; height: 52px; display: grid; place-items: center; font-size: 28px; border-radius: 14px; background: #ffffff22; }
+.login-acolhida blockquote { margin: 0; max-width: 460px; font-size: 1.7rem; line-height: 1.35; font-family: Georgia, 'Times New Roman', serif; }
+.login-acolhida cite { display: block; margin-top: 14px; font-size: 1rem; font-style: normal; opacity: .8; font-family: system-ui, sans-serif; }
+.login-rodape { margin: 0; opacity: .7; font-size: .9rem; }
+
+.login-cartao { align-self: center; justify-self: center; width: min(420px, 100%); padding: 32px 28px; margin: 16px;
+  display: flex; flex-direction: column; gap: 14px; background: #fff; border-radius: 18px; box-shadow: 0 12px 40px #1d315022;
+  animation: surgir .4s ease-out; }
+.modal-corpo .login-cartao { box-shadow: none; padding: 4px; margin: 0; width: 100%; }
+.login-cartao h1 { margin: 0; font-size: 1.55rem; line-height: 1.25; color: var(--azul); }
+.login-cartao h2 { margin: 0; }
+.login-cartao .sub { margin: -6px 0 4px; font-size: .95rem; }
+.login-saudacao { margin: 0; color: #a8761c; font-weight: 600; letter-spacing: .02em; }
+.login-cartao label { font-size: .9rem; }
+.login-cartao input { padding: 12px 12px; font-size: 1rem; }
+.login-cartao input:focus { outline: 2px solid var(--azul); outline-offset: 1px; }
+.so-celular { display: none; color: var(--azul); }
+.so-celular .login-logo { background: var(--azul-claro); }
+
+.login-conhecido { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--azul-claro); }
+.login-conhecido > div { flex: 1; }
+.login-conhecido small { font-size: .8rem; }
+.campo-senha { position: relative; display: block; }
+.campo-senha input { padding-right: 84px; }
+.campo-senha button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
+button.link { background: none; border: none; color: var(--azul); padding: 4px 8px; text-decoration: underline; font-size: .85rem; }
+.centro { text-align: center; align-self: center; }
+.alerta-caps { margin: -8px 0 0; color: #8a5a00; }
+.regras-senha { list-style: none; margin: -4px 0 0; padding: 0; font-size: .85rem; color: var(--cinza); display: grid; gap: 2px; }
+.regras-senha li.ok { color: var(--verde); font-weight: 600; }
+
+.avatar { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%;
+  background: linear-gradient(135deg, #f3c86a, #d99a2b); color: #fff; font-weight: 700; font-size: 1.1rem; }
+.avatar.pequeno { width: 30px; height: 30px; font-size: .9rem; }
+.avatar.grande { width: 76px; height: 76px; font-size: 2rem; margin: 0 auto 4px; box-shadow: 0 6px 18px #d99a2b55; }
+
+.boas-vindas { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px;
+  background: #1d3150aa; backdrop-filter: blur(3px); animation: surgir .25s ease-out; }
+.boas-vindas-cartao { width: min(420px, 100%); background: #fff; border-radius: 20px; padding: 32px 28px; text-align: center;
+  display: flex; flex-direction: column; gap: 10px; animation: surgir .45s ease-out; }
+.boas-vindas-cartao h1 { margin: -6px 0 0; font-size: 2rem; color: var(--azul); }
+.boas-vindas-cartao p { margin: 0; }
+
+.usuario-topo { display: flex; align-items: center; gap: 8px; }
+.usuario-topo .usuario-nome { line-height: 1.1; font-weight: 600; }
+.usuario-topo .usuario-nome small { color: #ffffffbb; font-weight: 400; font-size: .72rem; }
+.usuario-topo button { background: transparent; color: #fff; border-color: #ffffff55; padding: 6px 10px; }
+
+/* ---------- usuários ---------- */
+.lista-usuarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
+.cartao-usuario { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 12px; }
+.cartao-usuario.inativo { opacity: .6; }
+.cartao-usuario .etiquetas { margin: 4px 0; }
+.etiqueta.admin { background: #fdf0d2; color: #8a5a00; }
+.voce { color: var(--cinza); font-weight: 400; font-size: .85rem; }
+.acoes-linha.vertical { flex-direction: column; }
+.modal-corpo.estreito { width: min(460px, 100%); }
+.formulario { display: flex; flex-direction: column; gap: 12px; }
+.formulario h3 { margin: 0; }
+.perfis { display: grid; gap: 8px; }
+.opcao-perfil { flex-direction: row; align-items: flex-start; gap: 10px; padding: 10px; border: 1px solid var(--borda); border-radius: 10px; cursor: pointer; color: var(--texto); }
+.opcao-perfil.marcado { border-color: var(--azul); background: var(--azul-claro); }
+.opcao-perfil input { width: auto; margin-top: 3px; }
+.entrega-senha { background: var(--azul-claro); border-radius: 12px; padding: 12px 16px; font-size: 1.05rem; }
+.entrega-senha p { display: flex; justify-content: space-between; margin: 4px 0; }
+.entrega-senha b { font-family: ui-monospace, Consolas, monospace; font-size: 1.2rem; letter-spacing: .05em; }
+
 @media (max-width: 800px) {
+  .login-pagina { grid-template-columns: 1fr; background: linear-gradient(160deg, var(--azul-claro), #fdf6e7); }
+  .login-acolhida { display: none; }
+  .so-celular { display: flex; }
+  .usuario-topo .usuario-nome { display: none; }
+  .lista-usuarios { grid-template-columns: 1fr; }
   .pdv, .colunas, .grade-livro { grid-template-columns: 1fr; }
   .campos { grid-template-columns: 1fr 1fr; }
   .pdv-dir { position: static; }

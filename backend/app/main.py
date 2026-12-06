@@ -2,36 +2,43 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
-from .db import Base, engine
-from .routers import estoque, livros, relatorios, vendas
+from .db import SessionLocal
+from .migracoes import migrar
+from .routers import auth, estoque, livros, relatorios, usuarios, vendas
+from .seguranca import criar_admin_inicial, somente_admin, usuario_atual
 
 logging.basicConfig(level=logging.INFO)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # MVP: cria as tabelas automaticamente. Próximo passo: migrações com Alembic.
-    Base.metadata.create_all(engine)
+    migrar()  # Alembic: cria/atualiza as tabelas
+    with SessionLocal() as db:
+        criar_admin_inicial(db)
     yield
 
 
-app = FastAPI(title="Livraria CEFEC", version="0.1.0", lifespan=lifespan,
+app = FastAPI(title="Livraria CEFEC", version="0.2.0", lifespan=lifespan,
               docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None,
               description="Cadastro, estoque e vendas da livraria espírita do CEFEC")
 
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(","),
                    allow_methods=["*"], allow_headers=["*"])
 
-app.include_router(livros.router)
-app.include_router(estoque.router)
-app.include_router(vendas.router)
-app.include_router(relatorios.router)
+# Públicas: login. Operador e administrador: balcão. Só administrador: relatórios e usuários.
+app.include_router(auth.router)
+app.include_router(livros.router, dependencies=[Depends(usuario_atual)])
+app.include_router(estoque.router, dependencies=[Depends(usuario_atual)])
+app.include_router(vendas.router, dependencies=[Depends(usuario_atual)])
+app.include_router(relatorios.router, dependencies=[Depends(somente_admin)])
+app.include_router(usuarios.router)
 
+# Fotos das capas: públicas (servirão também a um futuro catálogo no site)
 Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
 app.mount("/api/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
 

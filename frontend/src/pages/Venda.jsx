@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, capaDe, moeda } from '../api.js'
 import BarcodeScanner from '../components/BarcodeScanner.jsx'
+import { ehAdmin, primeiroNome, useSessao } from '../sessao.js'
 
 const FORMAS = [['DINHEIRO', '💵 Dinheiro'], ['PIX', '⚡ Pix'], ['DEBITO', '💳 Débito'], ['CREDITO', '💳 Crédito'], ['OUTRO', 'Outro']]
 
 export default function Venda() {
+  const { usuario } = useSessao()
+  const admin = ehAdmin(usuario)
   const [q, setQ] = useState('')
   const [resultados, setResultados] = useState([])
   const [carrinho, setCarrinho] = useState([]) // {item, livro, quantidade}
@@ -131,14 +134,15 @@ export default function Venda() {
         {msg && <p className="info">{msg}</p>}
         {erro && <p className="erro">{erro}</p>}
 
-        <h4>Vendas de hoje · {moeda(totalHoje)}</h4>
+        <h4>{admin ? 'Vendas de hoje' : 'Suas vendas de hoje'} · {moeda(totalHoje)}</h4>
         <ul className="vendas-hoje">
           {vendasHoje.map((v) => (
             <li key={v.id} className={v.status === 'CANCELADA' ? 'cancelada' : ''}>
-              <span>#{v.id} {new Date(v.data).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · {v.itens.reduce((s, i) => s + i.quantidade, 0)} livro(s) · {moeda(v.total)} · {v.forma_pagamento.toLowerCase()}</span>
-              {v.status === 'CONCLUIDA' ? <button onClick={() => cancelar(v)}>cancelar</button> : <em>cancelada</em>}
+              <span>#{v.id} {new Date(v.data).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · {v.itens.reduce((s, i) => s + i.quantidade, 0)} livro(s) · {moeda(v.total)} · {v.forma_pagamento.toLowerCase()}{admin && v.vendedor && ` · ${primeiroNome(v.vendedor)}`}</span>
+              {v.status === 'CANCELADA' ? <em>cancelada</em> : v.pode_cancelar && <button onClick={() => cancelar(v)}>cancelar</button>}
             </li>
           ))}
+          {vendasHoje.length === 0 && <li className="vazio">Nenhuma venda ainda hoje.</li>}
         </ul>
       </aside>
 

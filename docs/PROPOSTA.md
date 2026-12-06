@@ -75,7 +75,7 @@ Leitura:
 | Fase | Entregas |
 |---|---|
 | **MVP (este código)** | Cadastro com ISBN + foto, pesquisa, PDV com baixa de estoque e cancelamento, entradas/inventário/custo médio, relatórios + CSV, Docker. |
-| **1 — Operação segura** | Login com perfis (caixa × administrador) — **necessário antes de expor fora da rede local**; usuário registrado na venda; migrações com **Alembic**; backup automático diário do Postgres + fotos; HTTPS (Caddy). |
+| **1 — Operação segura** | ✅ Login com perfis (usuário × administrador), tela de boas-vindas, troca de senha obrigatória no 1º acesso, cadastro de usuários; ✅ usuário registrado na venda e nos movimentos de estoque; ✅ migrações com **Alembic**. Pendente: backup automático diário do Postgres + fotos; HTTPS (Caddy) — **necessário antes de expor fora da rede local**. |
 | **2 — Balcão** | Fechamento de caixa; impressão de recibo/cupom não fiscal; etiquetas com código de barras para usados; cache local das consultas de ISBN. |
 | **3 — Mobile** | **PWA** (instalável no celular, ícone, funciona como app) usando a mesma API; inventário pelo celular lendo códigos em sequência. App nativo só se houver necessidade real (ex.: modo offline completo). |
 | **4 — Gestão** | Fornecedores, pedidos de compra, consignação, reservas, curva ABC, giro de estoque, painel de indicadores. |

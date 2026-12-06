@@ -7,8 +7,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_db
-from ..models import ItemEstoque, ItemVenda, StatusVenda, TipoMovimento, Venda
+from ..models import ItemEstoque, ItemVenda, Perfil, StatusVenda, TipoMovimento, Usuario, Venda
 from ..schemas import ItemVendaOut, VendaCreate, VendaOut
+from ..seguranca import usuario_atual
 from ..services.estoque import registrar_movimento
 
 router = APIRouter(prefix="/api/vendas", tags=["vendas"])
@@ -25,26 +26,39 @@ def intervalo_utc(inicio: date | None, fim: date | None) -> tuple[datetime, date
     return a, b
 
 
-def para_saida(v: Venda) -> VendaOut:
+def _eh_de_hoje(v: Venda) -> bool:
+    data = v.data if v.data.tzinfo else v.data.replace(tzinfo=timezone.utc)  # SQLite não guarda fuso
+    return data.astimezone(FUSO).date() == datetime.now(FUSO).date()
+
+
+def pode_cancelar(v: Venda, u: Usuario) -> bool:
+    """Administrador cancela qualquer venda; operador, só as próprias do dia."""
+    if v.status != StatusVenda.CONCLUIDA:
+        return False
+    return u.perfil == Perfil.ADMIN or (v.usuario_id == u.id and _eh_de_hoje(v))
+
+
+def para_saida(v: Venda, u: Usuario) -> VendaOut:
     out = VendaOut.model_validate(v)
     out.itens = [
         ItemVendaOut(**ItemVendaOut.model_validate(i).model_dump(exclude={"titulo", "condicao"}),
                      titulo=i.item.livro.titulo, condicao=i.item.condicao)
         for i in v.itens
     ]
+    out.pode_cancelar = pode_cancelar(v, u)
     return out
 
 
-def _carregar(db: Session, venda_id: int) -> Venda:
+def _carregar(db: Session, venda_id: int, u: Usuario) -> Venda:
     v = db.get(Venda, venda_id, options=[selectinload(Venda.itens).selectinload(ItemVenda.item)
                                          .selectinload(ItemEstoque.livro)])
-    if not v:
+    if not v or (u.perfil != Perfil.ADMIN and v.usuario_id != u.id):
         raise HTTPException(404, "Venda não encontrada")
     return v
 
 
 @router.post("", response_model=VendaOut, status_code=201)
-def registrar_venda(dados: VendaCreate, db: Session = Depends(get_db)):
+def registrar_venda(dados: VendaCreate, db: Session = Depends(get_db), u: Usuario = Depends(usuario_atual)):
     """Registra a venda e dá baixa no estoque na mesma transação."""
     ids = sorted({i.item_estoque_id for i in dados.itens})
     # Trava as linhas de estoque (ordem fixa evita deadlock entre dois caixas)
@@ -66,7 +80,7 @@ def registrar_venda(dados: VendaCreate, db: Session = Depends(get_db)):
                                      f"({est.condicao.value}): disponível {est.quantidade}, pedido {qtd}")
 
     venda = Venda(forma_pagamento=dados.forma_pagamento, desconto=dados.desconto,
-                  vendedor=dados.vendedor, observacao=dados.observacao,
+                  vendedor=u.nome, usuario_id=u.id, observacao=dados.observacao,
                   data=datetime.now(timezone.utc), subtotal=Decimal("0"), total=Decimal("0"))
     subtotal = Decimal("0")
     for i in dados.itens:
@@ -83,37 +97,47 @@ def registrar_venda(dados: VendaCreate, db: Session = Depends(get_db)):
     db.flush()
 
     for i in venda.itens:
-        registrar_movimento(db, i.item, TipoMovimento.VENDA, -i.quantidade, venda_id=venda.id)
+        registrar_movimento(db, i.item, TipoMovimento.VENDA, -i.quantidade, venda_id=venda.id, usuario_id=u.id)
     db.commit()
-    return para_saida(_carregar(db, venda.id))
+    return para_saida(_carregar(db, venda.id, u), u)
 
 
 @router.get("", response_model=list[VendaOut])
 def listar(inicio: date | None = None, fim: date | None = None, incluir_canceladas: bool = True,
-           db: Session = Depends(get_db)):
+           db: Session = Depends(get_db), u: Usuario = Depends(usuario_atual)):
+    """Administrador: qualquer período. Operador: só as próprias vendas de hoje."""
+    if u.perfil != Perfil.ADMIN:
+        inicio = fim = None
     a, b = intervalo_utc(inicio, fim)
     stmt = (select(Venda).where(Venda.data >= a, Venda.data < b)
             .options(selectinload(Venda.itens).selectinload(ItemVenda.item).selectinload(ItemEstoque.livro))
             .order_by(Venda.data.desc()))
+    if u.perfil != Perfil.ADMIN:
+        stmt = stmt.where(Venda.usuario_id == u.id)
     if not incluir_canceladas:
         stmt = stmt.where(Venda.status == StatusVenda.CONCLUIDA)
-    return [para_saida(v) for v in db.scalars(stmt)]
+    return [para_saida(v, u) for v in db.scalars(stmt)]
 
 
 @router.get("/{venda_id}", response_model=VendaOut)
-def detalhar(venda_id: int, db: Session = Depends(get_db)):
-    return para_saida(_carregar(db, venda_id))
+def detalhar(venda_id: int, db: Session = Depends(get_db), u: Usuario = Depends(usuario_atual)):
+    return para_saida(_carregar(db, venda_id, u), u)
 
 
 @router.post("/{venda_id}/cancelar", response_model=VendaOut)
-def cancelar(venda_id: int, db: Session = Depends(get_db)):
+def cancelar(venda_id: int, db: Session = Depends(get_db), u: Usuario = Depends(usuario_atual)):
     """Cancela a venda e devolve os livros ao estoque."""
-    venda = _carregar(db, venda_id)
+    venda = _carregar(db, venda_id, u)
     if venda.status == StatusVenda.CANCELADA:
         raise HTTPException(409, "Venda já cancelada")
+    if not pode_cancelar(venda, u):
+        raise HTTPException(403, "Só é possível cancelar as suas vendas de hoje. "
+                                 "Para outras, peça ao administrador.")
     for i in venda.itens:
         est = db.scalar(select(ItemEstoque).where(ItemEstoque.id == i.item_estoque_id).with_for_update())
-        registrar_movimento(db, est, TipoMovimento.CANCELAMENTO_VENDA, i.quantidade, venda_id=venda.id)
+        registrar_movimento(db, est, TipoMovimento.CANCELAMENTO_VENDA, i.quantidade,
+                            venda_id=venda.id, usuario_id=u.id)
     venda.status = StatusVenda.CANCELADA
+    venda.cancelada_por_id = u.id
     db.commit()
-    return para_saida(_carregar(db, venda_id))
+    return para_saida(_carregar(db, venda_id, u), u)

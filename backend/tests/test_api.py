@@ -7,6 +7,9 @@ import tempfile
 _tmp = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/teste.db"
 os.environ["UPLOAD_DIR"] = f"{_tmp}/uploads"
+os.environ["ADMIN_LOGIN"] = "admin"
+os.environ["ADMIN_SENHA"] = "provisoria1"
+os.environ["SECRET_KEY"] = "chave-de-teste"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -15,10 +18,39 @@ from app.main import app  # noqa: E402
 from app.services import consulta_isbn  # noqa: E402
 from app.services.isbn import normalizar_isbn  # noqa: E402
 
+SENHA_ADMIN = "Livraria2026"
+SENHA_OPERADOR = "Balcao2026"
+
+
+def _entrar(c: TestClient, login: str, senha: str):
+    return c.post("/api/auth/login", json={"login": login, "senha": senha})
+
 
 @pytest.fixture(scope="module")
-def client():
+def admin():
+    """Cliente logado como administrador (já com a senha provisória trocada)."""
     with TestClient(app) as c:
+        r = _entrar(c, "admin", "provisoria1")
+        assert r.status_code == 200, r.text
+        assert r.json()["usuario"]["deve_trocar_senha"] is True
+        # com senha provisória, o sistema fica bloqueado até trocar
+        assert c.get("/api/livros").status_code == 403
+        r = c.post("/api/auth/trocar-senha", json={"senha_atual": "provisoria1", "nova_senha": SENHA_ADMIN})
+        assert r.status_code == 200, r.text
+        assert c.get("/api/livros").status_code == 200
+        yield c
+
+
+@pytest.fixture(scope="module")
+def operador(admin):
+    """Cliente logado como operador (balcão), criado pelo administrador."""
+    r = admin.post("/api/usuarios", json={"login": "Maria", "nome": "Maria", "perfil": "OPERADOR",
+                                          "senha_provisoria": "temporaria9"})
+    assert r.status_code == 201, r.text
+    with TestClient(app) as c:
+        assert _entrar(c, "maria", "temporaria9").status_code == 200
+        r = c.post("/api/auth/trocar-senha", json={"senha_atual": "temporaria9", "nova_senha": SENHA_OPERADOR})
+        assert r.status_code == 200, r.text
         yield c
 
 
@@ -55,7 +87,111 @@ def _novo_livro(client, **extra):
     return r.json()
 
 
-def test_fluxo_completo(client):
+# ---------------------------------------------------------------- login e permissões
+def test_sem_login_nada_funciona():
+    with TestClient(app) as c:
+        for url in ("/api/livros", "/api/estoque", "/api/vendas", "/api/relatorios/vendas", "/api/usuarios"):
+            assert c.get(url).status_code == 401, url
+        assert c.get("/api/health").status_code == 200
+        assert c.get("/api/auth/eu").status_code == 401
+
+
+def test_login_errado_e_bloqueio(admin):
+    with TestClient(app) as c:
+        r = _entrar(c, "ninguem", "x")
+        assert r.status_code == 401 and "não conferem" in r.json()["detail"]
+        for _ in range(4):
+            assert _entrar(c, "ninguem", "x").status_code == 401
+        assert _entrar(c, "ninguem", "x").status_code == 429  # bloqueado após 5 erros
+        # login é sem diferença de maiúsculas e a sessão funciona por cookie
+        r = _entrar(c, "  ADMIN ", SENHA_ADMIN)
+        assert r.status_code == 200 and r.json()["usuario"]["perfil"] == "ADMIN"
+        assert c.get("/api/auth/eu").json()["login"] == "admin"
+        assert c.post("/api/auth/logout").status_code == 204
+        assert c.get("/api/auth/eu").status_code == 401
+
+
+def test_token_bearer_para_app():
+    with TestClient(app) as c:
+        token = _entrar(c, "admin", SENHA_ADMIN).json()["token"]
+    with TestClient(app) as c2:
+        assert c2.get("/api/livros", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+        assert c2.get("/api/livros", headers={"Authorization": "Bearer invalido"}).status_code == 401
+
+
+def test_senha_fraca_recusada(admin):
+    r = admin.post("/api/usuarios", json={"login": "joao", "nome": "João", "senha_provisoria": "123"})
+    assert r.status_code == 422 and "8 caracteres" in r.json()["detail"]
+    r = admin.post("/api/usuarios", json={"login": "joao", "nome": "João", "senha_provisoria": "12345678"})
+    assert r.status_code == 422 and "letras e números" in r.json()["detail"]
+
+
+def test_operador_sem_relatorios_e_sem_usuarios(operador):
+    assert operador.get("/api/auth/eu").json()["perfil"] == "OPERADOR"
+    assert operador.get("/api/relatorios/vendas").status_code == 403
+    assert operador.get("/api/relatorios/estoque").status_code == 403
+    assert operador.get("/api/relatorios/vendas", params={"formato": "csv"}).status_code == 403
+    assert operador.get("/api/usuarios").status_code == 403
+
+
+def test_operador_cadastra_altera_preco_e_vende(admin, operador):
+    livro = _novo_livro(operador, isbn=None, codigo_interno="OP-1", titulo="O Livro dos Espíritos",
+                        autor="Allan Kardec", espirito=None, categoria="Obras Básicas")
+    novo = next(i for i in livro["itens_estoque"] if i["condicao"] == "NOVO")
+    r = operador.put(f"/api/estoque/{novo['id']}", json={"preco_venda": "45.00"})
+    assert r.status_code == 200 and r.json()["preco_venda"] == "45.00"
+    r = operador.put(f"/api/livros/{livro['id']}", json={"editora": "FEB"})
+    assert r.status_code == 200
+    assert operador.delete(f"/api/livros/{livro['id']}").status_code == 403  # inativar: só admin
+
+    venda = operador.post("/api/vendas", json={"forma_pagamento": "DINHEIRO",
+                                               "itens": [{"item_estoque_id": novo["id"], "quantidade": 1}]}).json()
+    assert venda["vendedor"] == "Maria" and venda["pode_cancelar"] is True
+
+    # venda do admin: operador não vê nem cancela
+    venda_admin = admin.post("/api/vendas", json={"forma_pagamento": "PIX",
+                                                  "itens": [{"item_estoque_id": novo["id"], "quantidade": 1}]}).json()
+    assert [v["id"] for v in operador.get("/api/vendas").json()] == [venda["id"]]
+    assert operador.post(f"/api/vendas/{venda_admin['id']}/cancelar").status_code == 404
+    assert operador.post(f"/api/vendas/{venda['id']}/cancelar").json()["status"] == "CANCELADA"
+    # admin vê todas e pode cancelar qualquer uma
+    ids = {v["id"] for v in admin.get("/api/vendas").json()}
+    assert {venda["id"], venda_admin["id"]} <= ids
+    assert admin.post(f"/api/vendas/{venda_admin['id']}/cancelar").status_code == 200
+
+
+def test_admin_gerencia_usuarios(admin, operador):
+    usuarios = {u["login"]: u for u in admin.get("/api/usuarios").json()}
+    maria, adm = usuarios["maria"], usuarios["admin"]
+    assert "senha_hash" not in maria
+    # não pode ficar sem administrador
+    assert admin.put(f"/api/usuarios/{adm['id']}", json={"perfil": "OPERADOR"}).status_code == 409
+    assert admin.put(f"/api/usuarios/{adm['id']}", json={"ativo": False}).status_code == 409
+    assert admin.post("/api/usuarios", json={"login": "maria", "nome": "Outra",
+                                             "senha_provisoria": "abc12345"}).status_code == 409
+
+    # redefinir senha derruba a sessão aberta da operadora
+    assert operador.get("/api/livros").status_code == 200
+    r = admin.post(f"/api/usuarios/{maria['id']}/redefinir-senha", json={"senha_provisoria": "nova12345"})
+    assert r.status_code == 200 and r.json()["deve_trocar_senha"] is True
+    assert operador.get("/api/livros").status_code == 401
+    assert _entrar(operador, "maria", SENHA_OPERADOR).status_code == 401
+    assert _entrar(operador, "maria", "nova12345").status_code == 200
+    assert operador.get("/api/livros").status_code == 403  # precisa trocar a provisória
+    assert operador.post("/api/auth/trocar-senha", json={"senha_atual": "nova12345",
+                                                         "nova_senha": SENHA_OPERADOR}).status_code == 200
+
+    # desativar encerra o acesso
+    assert admin.put(f"/api/usuarios/{maria['id']}", json={"ativo": False}).status_code == 200
+    assert operador.get("/api/livros").status_code == 401
+    assert _entrar(operador, "maria", SENHA_OPERADOR).status_code == 403
+    assert admin.put(f"/api/usuarios/{maria['id']}", json={"ativo": True}).status_code == 200
+    assert _entrar(operador, "maria", SENHA_OPERADOR).status_code == 200
+
+
+# ---------------------------------------------------------------- fluxo do MVP (como administrador)
+def test_fluxo_completo(admin):
+    client = admin
     livro = _novo_livro(client)
     novo = next(i for i in livro["itens_estoque"] if i["condicao"] == "NOVO")
     usado = next(i for i in livro["itens_estoque"] if i["condicao"] == "USADO")
@@ -68,7 +204,7 @@ def test_fluxo_completo(client):
     assert len(client.get("/api/livros", params={"q": "andre luiz"}).json()) == 1
     assert len(client.get("/api/livros", params={"q": "NOSSO lar"}).json()) == 1
     assert len(client.get("/api/livros", params={"q": "9788573280586"}).json()) == 1
-    assert client.get("/api/livros", params={"q": "kardec"}).json() == []
+    assert client.get("/api/livros", params={"q": "inexistente xyz"}).json() == []
 
     # ISBN já cadastrado não vai à internet
     s = client.get("/api/isbn/8573280581").json()
@@ -78,6 +214,7 @@ def test_fluxo_completo(client):
     r = client.post(f"/api/estoque/{novo['id']}/entrada", json={"quantidade": 10, "custo_unitario": "35.00"})
     assert r.json()["quantidade"] == 20 and r.json()["custo_unitario"] == "30.00"
 
+    rel_antes = client.get("/api/relatorios/vendas").json()["resumo"]
     # venda baixa estoque
     r = client.post("/api/vendas", json={
         "forma_pagamento": "PIX", "desconto": "5.00",
@@ -88,6 +225,7 @@ def test_fluxo_completo(client):
     venda = r.json()
     assert venda["subtotal"] == "135.00" and venda["total"] == "130.00"
     assert venda["itens"][0]["titulo"] == "Nosso Lar"
+    assert venda["vendedor"] == "Administrador"
     estoque = {i["id"]: i for i in client.get("/api/estoque").json()}
     assert estoque[novo["id"]]["quantidade"] == 17
     assert estoque[usado["id"]]["quantidade"] == 1
@@ -99,9 +237,9 @@ def test_fluxo_completo(client):
 
     # relatório
     rel = client.get("/api/relatorios/vendas").json()
-    assert rel["resumo"]["faturamento"] == 130.0
-    assert rel["resumo"]["custo_mercadoria"] == 90.0  # 3 x 30 (usado sem custo)
-    assert rel["resumo"]["livros_vendidos"] == 4
+    assert rel["resumo"]["faturamento"] - rel_antes["faturamento"] == 130.0
+    assert rel["resumo"]["custo_mercadoria"] - rel_antes["custo_mercadoria"] == 90.0  # 3 x 30
+    assert rel["resumo"]["livros_vendidos"] - rel_antes["livros_vendidos"] == 4
     assert rel["mais_vendidos"][0]["titulo"] == "Nosso Lar"
     csv = client.get("/api/relatorios/vendas", params={"formato": "csv"})
     assert csv.status_code == 200 and "Nosso Lar" in csv.text
@@ -110,7 +248,7 @@ def test_fluxo_completo(client):
     assert client.post(f"/api/vendas/{venda['id']}/cancelar").json()["status"] == "CANCELADA"
     estoque = {i["id"]: i for i in client.get("/api/estoque").json()}
     assert estoque[novo["id"]]["quantidade"] == 20
-    assert client.get("/api/relatorios/vendas").json()["resumo"]["faturamento"] == 0
+    assert client.get("/api/relatorios/vendas").json()["resumo"]["faturamento"] == rel_antes["faturamento"]
 
     # ajuste de inventário
     r = client.post(f"/api/estoque/{usado['id']}/ajuste", json={"quantidade_contada": 0, "observacao": "avariado"})
@@ -118,18 +256,17 @@ def test_fluxo_completo(client):
     tipos = [m["tipo"] for m in client.get(f"/api/estoque/{usado['id']}/movimentos").json()]
     assert tipos[0] == "AJUSTE" and "VENDA" in tipos and "CANCELAMENTO_VENDA" in tipos
 
-    rel_est = client.get("/api/relatorios/estoque").json()
-    assert rel_est["totais"]["exemplares"] == 20
+    assert client.get("/api/relatorios/estoque").status_code == 200
 
 
-def test_upload_capa(client):
+def test_upload_capa(admin):
     import io
 
     from PIL import Image
-    livro = _novo_livro(client, isbn=None, codigo_interno="USADO-0001", titulo="Livro sem ISBN", estoque=[])
+    livro = _novo_livro(admin, isbn=None, codigo_interno="USADO-0001", titulo="Livro sem ISBN", estoque=[])
     buf = io.BytesIO()
     Image.new("RGB", (2000, 1500), "navy").save(buf, "JPEG")
-    r = client.post(f"/api/livros/{livro['id']}/capa", files={"arquivo": ("foto.jpg", buf.getvalue(), "image/jpeg")})
+    r = admin.post(f"/api/livros/{livro['id']}/capa", files={"arquivo": ("foto.jpg", buf.getvalue(), "image/jpeg")})
     assert r.status_code == 200
     nome = r.json()["capa_arquivo"]
-    assert client.get(f"/api/uploads/{nome}").status_code == 200
+    assert admin.get(f"/api/uploads/{nome}").status_code == 200

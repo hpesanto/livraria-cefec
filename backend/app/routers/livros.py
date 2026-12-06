@@ -10,8 +10,9 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..config import settings
 from ..db import get_db
-from ..models import ItemEstoque, Livro
+from ..models import ItemEstoque, Livro, Usuario
 from ..schemas import LivroCreate, LivroOut, LivroUpdate, SugestaoLivro
+from ..seguranca import somente_admin, usuario_atual
 from ..services import consulta_isbn
 from ..services.estoque import registrar_entrada
 from ..services.isbn import normalizar_isbn
@@ -86,7 +87,7 @@ def detalhar(livro_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/livros", response_model=LivroOut, status_code=201)
-def criar(dados: LivroCreate, db: Session = Depends(get_db)):
+def criar(dados: LivroCreate, db: Session = Depends(get_db), u: Usuario = Depends(usuario_atual)):
     campos = dados.model_dump(exclude={"estoque"})
     campos["isbn"] = _isbn_ou_erro(campos.get("isbn"))
     livro = Livro(**campos)
@@ -101,7 +102,7 @@ def criar(dados: LivroCreate, db: Session = Depends(get_db)):
                            **e.model_dump(exclude={"quantidade_inicial", "custo_unitario"}))
         db.add(item)
         if e.quantidade_inicial:
-            registrar_entrada(db, item, e.quantidade_inicial, e.custo_unitario, "Estoque inicial")
+            registrar_entrada(db, item, e.quantidade_inicial, e.custo_unitario, "Estoque inicial", u.id)
         else:
             item.custo_unitario = e.custo_unitario
     try:
@@ -129,9 +130,9 @@ def atualizar(livro_id: int, dados: LivroUpdate, db: Session = Depends(get_db)):
     return _obter(db, livro_id)
 
 
-@router.delete("/livros/{livro_id}", status_code=204)
+@router.delete("/livros/{livro_id}", status_code=204, dependencies=[Depends(somente_admin)])
 def inativar(livro_id: int, db: Session = Depends(get_db)):
-    """Exclusão lógica: mantém o histórico de vendas."""
+    """Exclusão lógica: mantém o histórico de vendas. Somente administrador."""
     livro = _obter(db, livro_id)
     livro.ativo = False
     db.commit()

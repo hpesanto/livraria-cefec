@@ -4,6 +4,7 @@ Livro          -> a obra (catálogo): ISBN, título, autor/médium, espírito, e
 ItemEstoque    -> a obra numa condição (NOVO ou USADO), com preço, custo e quantidade
 MovimentoEstoque -> histórico de toda entrada/saída (auditoria do estoque)
 Venda / ItemVenda -> a venda e seus itens (preço e custo congelados no momento da venda)
+Usuario        -> quem acessa o sistema (ADMIN ou OPERADOR)
 """
 import enum
 from datetime import datetime
@@ -51,6 +52,27 @@ class FormaPagamento(str, enum.Enum):
 class StatusVenda(str, enum.Enum):
     CONCLUIDA = "CONCLUIDA"
     CANCELADA = "CANCELADA"
+
+
+class Perfil(str, enum.Enum):
+    ADMIN = "ADMIN"          # tudo, inclusive relatórios e cadastro de usuários
+    OPERADOR = "OPERADOR"    # balcão: livros, preços, estoque e vendas (sem relatórios)
+
+
+class Usuario(Base):
+    __tablename__ = "usuarios"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    login: Mapped[str] = mapped_column(String(50), unique=True, index=True)  # sempre minúsculo
+    nome: Mapped[str] = mapped_column(String(100))
+    senha_hash: Mapped[str] = mapped_column(String(100))
+    perfil: Mapped[Perfil] = mapped_column(Enum(Perfil, name="perfil"), default=Perfil.OPERADOR)
+    ativo: Mapped[bool] = mapped_column(Boolean, default=True)
+    deve_trocar_senha: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Incrementado ao trocar senha/desativar: invalida sessões abertas em outros aparelhos
+    versao_sessao: Mapped[int] = mapped_column(Integer, default=0)
+    ultimo_acesso: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Livro(Base):
@@ -111,6 +133,7 @@ class MovimentoEstoque(Base):
     custo_unitario: Mapped[Decimal | None] = mapped_column(Dinheiro)
     venda_id: Mapped[int | None] = mapped_column(ForeignKey("vendas.id"))
     observacao: Mapped[str | None] = mapped_column(String(300))
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"))
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
 
     item: Mapped[ItemEstoque] = relationship()
@@ -128,7 +151,9 @@ class Venda(Base):
     status: Mapped[StatusVenda] = mapped_column(
         Enum(StatusVenda, name="status_venda"), default=StatusVenda.CONCLUIDA
     )
-    vendedor: Mapped[str | None] = mapped_column(String(100))
+    vendedor: Mapped[str | None] = mapped_column(String(100))   # nome de quem vendeu (snapshot)
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    cancelada_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"))
     observacao: Mapped[str | None] = mapped_column(String(300))
 
     itens: Mapped[list["ItemVenda"]] = relationship(back_populates="venda", cascade="all, delete-orphan")

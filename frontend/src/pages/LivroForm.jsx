@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, capaDe, moeda } from '../api.js'
 import BarcodeScanner from '../components/BarcodeScanner.jsx'
+import { ehAdmin, useSessao } from '../sessao.js'
 
 const VAZIO = {
   isbn: '', codigo_interno: '', titulo: '', subtitulo: '', autor: '', espirito: '', editora: '',
@@ -12,6 +13,7 @@ const CATEGORIAS = ['Obras Básicas (Kardec)', 'Codificação / Kardec', 'Mediú
 const limpar = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === '' ? null : v]))
 
 export default function LivroForm({ livroId, isbnInicial, ir }) {
+  const { usuario } = useSessao()
   const [livro, setLivro] = useState({ ...VAZIO, isbn: isbnInicial || '' })
   const [itens, setItens] = useState([])
   const [novo, setNovo] = useState({ ativo: true, preco_venda: '', custo_unitario: '', quantidade_inicial: 1 })
@@ -187,7 +189,7 @@ export default function LivroForm({ livroId, isbnInicial, ir }) {
       {erro && <p className="erro">{erro}</p>}
       <div className="acoes">
         <button type="button" onClick={() => ir('catalogo')}>Voltar</button>
-        {livroId && <button type="button" className="perigo" onClick={async () => {
+        {livroId && ehAdmin(usuario) && <button type="button" className="perigo" onClick={async () => {
           if (confirm('Inativar este livro? Ele sai do catálogo, mas o histórico de vendas é mantido.')) { await api.inativarLivro(livroId); ir('catalogo') }
         }}>Inativar</button>}
         <button className="primario" type="submit">Salvar</button>

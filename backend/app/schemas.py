@@ -3,11 +3,56 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .models import Condicao, FormaPagamento, StatusVenda, TipoMovimento
+from .models import Condicao, FormaPagamento, Perfil, StatusVenda, TipoMovimento
 
 
 class ORM(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+
+# ---------- Usuários / login ----------
+class LoginIn(BaseModel):
+    login: str = Field(min_length=1, max_length=50)
+    senha: str = Field(min_length=1, max_length=200)
+
+
+class UsuarioOut(ORM):
+    id: int
+    login: str
+    nome: str
+    perfil: Perfil
+    ativo: bool
+    deve_trocar_senha: bool
+    ultimo_acesso: datetime | None
+    criado_em: datetime
+
+
+class SessaoOut(BaseModel):
+    usuario: UsuarioOut
+    ultimo_acesso_anterior: datetime | None = None  # para a mensagem de boas-vindas
+    token: str | None = None                        # para apps (o navegador usa o cookie)
+
+
+class TrocaSenhaIn(BaseModel):
+    senha_atual: str
+    nova_senha: str = Field(max_length=200)
+
+
+class UsuarioCreate(BaseModel):
+    login: str = Field(min_length=3, max_length=50, pattern=r"^[A-Za-z0-9._-]+$")
+    nome: str = Field(min_length=1, max_length=100)
+    perfil: Perfil = Perfil.OPERADOR
+    senha_provisoria: str = Field(max_length=200)
+
+
+class UsuarioUpdate(BaseModel):
+    nome: str | None = Field(default=None, min_length=1, max_length=100)
+    perfil: Perfil | None = None
+    ativo: bool | None = None
+
+
+class RedefinirSenhaIn(BaseModel):
+    senha_provisoria: str = Field(max_length=200)
 
 
 # ---------- Estoque ----------
@@ -127,7 +172,6 @@ class VendaCreate(BaseModel):
     itens: list[ItemVendaIn] = Field(min_length=1)
     forma_pagamento: FormaPagamento
     desconto: Decimal = Field(default=Decimal("0"), ge=0)
-    vendedor: str | None = None
     observacao: str | None = None
 
 
@@ -150,5 +194,7 @@ class VendaOut(ORM):
     total: Decimal
     status: StatusVenda
     vendedor: str | None
+    usuario_id: int | None
     observacao: str | None
     itens: list[ItemVendaOut] = []
+    pode_cancelar: bool = False

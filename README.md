@@ -67,6 +67,31 @@ npm install
 npm run dev                                         # http://localhost:5173 (proxy de /api para :8000)
 ```
 
+## Acesso e perfis
+
+| Perfil | Pode |
+|---|---|
+| **Usuário** (balcão) | Vender, cadastrar e editar livros, alterar preços, entradas/inventário de estoque, cancelar **as próprias vendas do dia**. |
+| **Administrador** | Tudo do usuário + **relatórios**, **cadastro de usuários**, cancelar qualquer venda, inativar livros. |
+
+- **Primeiro acesso:** ao subir pela primeira vez, a API cria o administrador definido em `ADMIN_LOGIN` /
+  `ADMIN_SENHA` no `.env` (sem `ADMIN_SENHA`, a senha aparece em `docker compose logs api`). A senha é
+  provisória: o sistema pede para criar uma senha pessoal no primeiro login.
+- **Novos usuários:** tela **Usuários** (administrador) → *Novo usuário*. O sistema sugere o login e gera uma
+  senha provisória fácil de ditar; a pessoa troca no primeiro acesso.
+- **Esqueceu a senha:** o administrador clica em *Nova senha* no cartão da pessoa.
+- **Segurança:** senhas com bcrypt; sessão em cookie httpOnly/SameSite (12 h, `SESSAO_HORAS`); bloqueio de 5 min
+  após 5 senhas erradas; trocar senha, mudar perfil ou desativar encerra as sessões abertas da pessoa.
+  Defina `SECRET_KEY` no `.env` (veja `.env.example`). Cada venda e movimento de estoque registra quem fez.
+
+## Migrações do banco (Alembic)
+
+A API aplica as migrações sozinha ao iniciar. Para criar uma nova depois de mudar `models.py`:
+
+```powershell
+docker compose run --rm -v "${PWD}\backend:/app" api alembic revision --autogenerate -m descricao_curta
+```
+
 ## Funcionalidades do MVP
 
 | Tela | O que faz |

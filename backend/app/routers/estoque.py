@@ -5,7 +5,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import ItemEstoque, Livro, MovimentoEstoque, TipoMovimento
+from ..models import ItemEstoque, Livro, MovimentoEstoque, TipoMovimento, Usuario
+from ..seguranca import usuario_atual
 from ..schemas import (
     AjusteEstoque,
     EntradaEstoque,
@@ -59,13 +60,13 @@ class NovoItem(ItemEstoqueCreate):
 
 
 @router.post("", response_model=ItemEstoqueOut, status_code=201)
-def criar_item(dados: NovoItem, db: Session = Depends(get_db)):
+def criar_item(dados: NovoItem, db: Session = Depends(get_db), u: Usuario = Depends(usuario_atual)):
     if not db.get(Livro, dados.livro_id):
         raise HTTPException(404, "Livro não encontrado")
     item = ItemEstoque(quantidade=0, **dados.model_dump(exclude={"quantidade_inicial", "custo_unitario"}))
     db.add(item)
     if dados.quantidade_inicial:
-        registrar_entrada(db, item, dados.quantidade_inicial, dados.custo_unitario, "Estoque inicial")
+        registrar_entrada(db, item, dados.quantidade_inicial, dados.custo_unitario, "Estoque inicial", u.id)
     else:
         item.custo_unitario = dados.custo_unitario
     try:
@@ -86,22 +87,24 @@ def atualizar_item(item_id: int, dados: ItemEstoqueUpdate, db: Session = Depends
 
 
 @router.post("/{item_id}/entrada", response_model=ItemEstoqueOut)
-def entrada(item_id: int, dados: EntradaEstoque, db: Session = Depends(get_db)):
+def entrada(item_id: int, dados: EntradaEstoque, db: Session = Depends(get_db),
+            u: Usuario = Depends(usuario_atual)):
     """Compra de livros novos (com custo) ou recebimento de usados/doações."""
     item = _item(db, item_id, travar=True)
-    registrar_entrada(db, item, dados.quantidade, dados.custo_unitario, dados.observacao)
+    registrar_entrada(db, item, dados.quantidade, dados.custo_unitario, dados.observacao, u.id)
     db.commit()
     return item
 
 
 @router.post("/{item_id}/ajuste", response_model=ItemEstoqueOut)
-def ajuste(item_id: int, dados: AjusteEstoque, db: Session = Depends(get_db)):
+def ajuste(item_id: int, dados: AjusteEstoque, db: Session = Depends(get_db),
+           u: Usuario = Depends(usuario_atual)):
     """Inventário: informa a quantidade contada; a diferença vira um movimento de AJUSTE."""
     item = _item(db, item_id, travar=True)
     diferenca = dados.quantidade_contada - item.quantidade
     if diferenca:
         registrar_movimento(db, item, TipoMovimento.AJUSTE, diferenca,
-                            observacao=dados.observacao or "Ajuste de inventário")
+                            observacao=dados.observacao or "Ajuste de inventário", usuario_id=u.id)
         db.commit()
     return item
 

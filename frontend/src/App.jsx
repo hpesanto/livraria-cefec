@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 import BoasVindas from './components/BoasVindas.jsx'
 import Backup from './pages/Backup.jsx'
+import Icone from './components/Icone.jsx'
+import MenuLateral, { secoesVisiveis } from './components/MenuLateral.jsx'
 import Rodape from './components/Rodape.jsx'
 import Catalogo from './pages/Catalogo.jsx'
 import Estoque from './pages/Estoque.jsx'
@@ -14,15 +16,8 @@ import Usuarios from './pages/Usuarios.jsx'
 import Venda from './pages/Venda.jsx'
 import { PERFIS, SessaoContext, ehAdmin, inicial, primeiroNome } from './sessao.js'
 
-const MENU = [
-  ['venda', 'Vender'],
-  ['catalogo', 'Livros'],
-  ['estoque', 'Estoque'],
-  ['relatorios', 'Relatórios', true],   // true = só administrador
-  ['usuarios', 'Usuários', true],
-  ['mensagens', 'Mensagens', true],
-  ['backup', 'Backup', true],
-]
+const CHAVE_RECOLHIDO = 'cefec.menuRecolhido'
+const ehCelular = () => window.matchMedia('(max-width: 768px)').matches
 
 export default function App() {
   const [usuario, setUsuario] = useState(undefined) // undefined = verificando; null = fora
@@ -30,7 +25,22 @@ export default function App() {
   const [aviso, setAviso] = useState(null)
   const [trocandoSenha, setTrocandoSenha] = useState(false)
   const [tela, setTela] = useState({ pagina: 'venda' })
-  const ir = (pagina, extra = {}) => setTela({ pagina, ...extra })
+  const [recolhido, setRecolhido] = useState(() => localStorage.getItem(CHAVE_RECOLHIDO) === '1')
+  const [menuAberto, setMenuAberto] = useState(false) // gaveta do celular
+  const ir = (pagina, extra = {}) => { setTela({ pagina, ...extra }); setMenuAberto(false) }
+
+  // Botão ☰: no celular abre/fecha a gaveta; em telas maiores recolhe/expande (e lembra a escolha)
+  function alternarMenu() {
+    if (ehCelular()) { setMenuAberto((a) => !a); return }
+    setRecolhido((r) => { localStorage.setItem(CHAVE_RECOLHIDO, r ? '0' : '1'); return !r })
+  }
+
+  useEffect(() => {
+    if (!menuAberto) return
+    const esc = (e) => e.key === 'Escape' && setMenuAberto(false)
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [menuAberto])
 
   // Já havia sessão aberta neste navegador?
   useEffect(() => { api.eu().then(setUsuario).catch(() => setUsuario(null)) }, [])
@@ -71,38 +81,46 @@ export default function App() {
   }
 
   const admin = ehAdmin(usuario)
-  const menu = MENU.filter(([, , soAdmin]) => admin || !soAdmin)
-  const pagina = menu.some(([k]) => k === tela.pagina) || tela.pagina === 'livro' ? tela.pagina : 'venda'
+  const secoes = secoesVisiveis(admin)
+  const permitidas = secoes.flatMap((s) => s.itens.map((i) => i.id))
+  const pagina = permitidas.includes(tela.pagina) || tela.pagina === 'livro' ? tela.pagina : 'venda'
+  const noMenu = pagina === 'livro' ? 'catalogo' : pagina // formulário do livro fica sob "Livros"
 
   return comRodape(
     <SessaoContext.Provider value={{ usuario }}>
       <header>
-        <strong>📚 Livraria CEFEC</strong>
-        <nav>
-          {menu.map(([k, rotulo]) => (
-            <button key={k} className={pagina === k ? 'ativo' : ''} onClick={() => ir(k)}>{rotulo}</button>
-          ))}
-        </nav>
+        <div className="topo-marca">
+          <button className="botao-menu" onClick={alternarMenu} aria-label="Menu" aria-expanded={ehCelular() ? menuAberto : !recolhido}>
+            <Icone nome={menuAberto ? 'fechar' : 'menu'} tamanho={22} />
+          </button>
+          <strong>📚 Livraria CEFEC</strong>
+        </div>
         <div className="usuario-topo">
           <span className="avatar pequeno">{inicial(usuario.nome)}</span>
           <span className="usuario-nome">
             {primeiroNome(usuario.nome)}
             <small>{PERFIS[usuario.perfil].rotulo}</small>
           </span>
-          <button onClick={() => setTrocandoSenha(true)} title="Trocar minha senha">🔑</button>
-          <button onClick={sair}>Sair</button>
+          <button onClick={() => setTrocandoSenha(true)} title="Trocar minha senha" aria-label="Trocar minha senha">
+            <Icone nome="chave" tamanho={18} />
+          </button>
+          <button onClick={sair} title="Sair do sistema"><Icone nome="sair" tamanho={18} /><span className="texto-sair">Sair</span></button>
         </div>
       </header>
-      <main>
-        {pagina === 'venda' && <Venda />}
-        {pagina === 'catalogo' && <Catalogo ir={ir} />}
-        {pagina === 'livro' && <LivroForm livroId={tela.livroId} isbnInicial={tela.isbn} ir={ir} />}
-        {pagina === 'estoque' && <Estoque ir={ir} />}
-        {pagina === 'relatorios' && admin && <Relatorios />}
-        {pagina === 'usuarios' && admin && <Usuarios />}
-        {pagina === 'mensagens' && admin && <Mensagens />}
-        {pagina === 'backup' && admin && <Backup />}
-      </main>
+      <div className="corpo">
+        <MenuLateral secoes={secoes} atual={noMenu} onIr={ir} recolhido={recolhido} onRecolher={alternarMenu}
+                     aberto={menuAberto} onFechar={() => setMenuAberto(false)} />
+        <main>
+          {pagina === 'venda' && <Venda />}
+          {pagina === 'catalogo' && <Catalogo ir={ir} />}
+          {pagina === 'livro' && <LivroForm livroId={tela.livroId} isbnInicial={tela.isbn} ir={ir} />}
+          {pagina === 'estoque' && <Estoque ir={ir} />}
+          {pagina === 'relatorios' && admin && <Relatorios />}
+          {pagina === 'usuarios' && admin && <Usuarios />}
+          {pagina === 'mensagens' && admin && <Mensagens />}
+          {pagina === 'backup' && admin && <Backup />}
+        </main>
+      </div>
 
       {boasVindas && <BoasVindas usuario={usuario} ultimoAcesso={boasVindas.ultimoAcesso} onFechar={fecharBoasVindas} />}
       {trocandoSenha && (

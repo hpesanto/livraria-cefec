@@ -1,15 +1,50 @@
 :root {
   --azul: #2f4a6d; --azul-claro: #e8eef6; --borda: #d6dde6; --texto: #1f2933; --cinza: #6b7785;
   --verde: #2e7d4f; --vermelho: #b3261e; --amarelo: #fff4d6;
+  --topo: 56px; --menu: 224px; --menu-recolhido: 64px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--texto);
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: #f6f8fb; }
-header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
-  padding: 10px 16px; background: var(--azul); color: #fff; position: sticky; top: 0; z-index: 5; }
-header nav { display: flex; gap: 4px; flex-wrap: wrap; }
-header nav button { background: transparent; color: #fff; border-color: transparent; }
-header nav button.ativo { background: #fff; color: var(--azul); }
+header { display: flex; gap: 12px; align-items: center; justify-content: space-between; height: var(--topo);
+  padding: 0 12px; background: var(--azul); color: #fff; position: sticky; top: 0; z-index: 26; }
+.topo-marca { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.botao-menu { display: grid; place-items: center; padding: 6px; background: transparent; color: #fff; border-color: transparent; }
+.botao-menu:hover { background: #ffffff1f; }
+.usuario-topo button { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---------- layout: menu lateral + conteúdo ---------- */
+.corpo { flex: 1; display: flex; min-height: 0; }
+.corpo > main { flex: 1; min-width: 0; }
+.menu-lateral { width: var(--menu); flex-shrink: 0; display: flex; flex-direction: column; background: #fff;
+  border-right: 1px solid var(--borda); position: sticky; top: var(--topo); height: calc(100vh - var(--topo));
+  overflow: hidden auto; transition: width .18s ease, transform .2s ease; z-index: 4; }
+.menu-lateral nav { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 12px 8px; }
+.menu-secao { display: flex; flex-direction: column; gap: 2px; }
+.menu-titulo { padding: 0 12px 4px; font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--cinza); white-space: nowrap; }
+.menu-lateral button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; border: 0;
+  border-radius: 8px; background: transparent; color: var(--texto); text-align: left; white-space: nowrap; }
+.menu-lateral button:hover { background: var(--azul-claro); }
+.menu-lateral button.ativo { background: var(--azul); color: #fff; }
+.menu-lateral .icone { flex-shrink: 0; }
+.menu-lateral .menu-recolher { color: var(--cinza); border-top: 1px solid var(--borda); border-radius: 0; padding: 12px 20px; }
+.menu-fundo { display: none; }
+
+@media (min-width: 769px) {
+  .menu-lateral.recolhido { width: var(--menu-recolhido); }
+  .menu-lateral.recolhido button { justify-content: center; padding: 10px 0; }
+  .menu-lateral.recolhido button span { display: none; }
+  .menu-lateral.recolhido .menu-titulo { height: 0; padding: 0; margin: 2px 10px 6px; overflow: hidden; border-top: 1px solid var(--borda); }
+}
+@media (max-width: 768px) {
+  .menu-lateral { position: fixed; left: 0; top: var(--topo); bottom: 0; height: auto; width: min(280px, 85vw);
+    transform: translateX(-100%); z-index: 25; box-shadow: 4px 0 18px #0003; }
+  .menu-lateral.aberto { transform: none; }
+  .menu-lateral .menu-recolher { display: none; }
+  .menu-fundo { display: block; position: fixed; inset: var(--topo) 0 0 0; background: #0006; z-index: 24; }
+  .texto-sair { display: none; }
+}
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 .app > main { flex: 1; width: 100%; }
 main { max-width: 1200px; margin: 0 auto; padding: 16px; }

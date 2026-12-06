@@ -1,0 +1,45 @@
+# Modo desenvolvimento: código montado no container, hot reload na API e no React,
+# Postgres acessível pelo Windows (DBeaver, pgAdmin, testes locais).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+#   (ou dev.bat)
+#
+# - React com hot reload:  http://localhost:5173
+# - API direta / Swagger:  http://localhost:8000/api/docs
+# - Postgres:              localhost:5432  (usuário/senha do .env)
+# - Versão "produção" (nginx) continua em http://localhost:8080
+#
+# Portas presas a 127.0.0.1: não ficam expostas para a rede.
+
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  api:
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/app"]
+    environment:
+      # Docker Desktop no Windows não propaga eventos de arquivo para o container
+      WATCHFILES_FORCE_POLLING: "true"
+    volumes:
+      - ./backend/app:/app/app
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  frontend-dev:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    environment:
+      API_URL: http://api:8000
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  frontend_node_modules:

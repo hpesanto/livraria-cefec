@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import Icone from './Icone.jsx'
 
 // Indicadores de saúde do sistema no rodapé (consulta /api/health a cada 30 s).
 const INTERVALO_MS = 30_000
@@ -23,7 +24,6 @@ export default function Saude() {
   const [dados, setDados] = useState(null)
   const [aberto, setAberto] = useState(false)
   const [verificando, setVerificando] = useState(false)
-  const painel = useRef(null)
 
   const verificar = useCallback(async () => {
     setVerificando(true)
@@ -61,21 +61,12 @@ export default function Saude() {
     }
   }, [verificar])
 
-  // fecha o painel ao clicar fora ou com Esc
-  useEffect(() => {
-    if (!aberto) return
-    const fora = (e) => painel.current && !painel.current.contains(e.target) && setAberto(false)
-    const esc = (e) => e.key === 'Escape' && setAberto(false)
-    document.addEventListener('mousedown', fora)
-    window.addEventListener('keydown', esc)
-    return () => { document.removeEventListener('mousedown', fora); window.removeEventListener('keydown', esc) }
-  }, [aberto])
-
+  // como todo pop-up do sistema, o painel só fecha pelo × ou clicando de novo nos indicadores
   const geral = dados?.status ?? 'verificando'
   const componentes = dados?.componentes ?? []
 
   return (
-    <div className="saude" ref={painel}>
+    <div className="saude">
       <button type="button" className="saude-botao" onClick={() => setAberto((a) => !a)} aria-expanded={aberto}
               title="Situação do sistema — clique para detalhes">
         <span className={`indicador geral ${geral}`}><i aria-hidden="true" />{RESUMO[geral]}</span>
@@ -91,6 +82,9 @@ export default function Saude() {
           <div className="saude-cabecalho">
             <b>Situação do sistema</b>
             <span className={`indicador ${geral}`}><i aria-hidden="true" />{RESUMO[geral]}</span>
+            <button type="button" className="fechar" onClick={() => setAberto(false)} aria-label="Fechar" title="Fechar">
+              <Icone nome="fechar" tamanho={18} />
+            </button>
           </div>
           <ul>
             {componentes.map((c) => (

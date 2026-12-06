@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { EMPRESA, telefoneLink, whatsappLink } from '../empresa.js'
+import Modal from './Modal.jsx'
 import Saude from './Saude.jsx'
 
 // Rodapé fixo de todas as telas.
@@ -7,13 +8,6 @@ import Saude from './Saude.jsx'
 // Direita: assinatura da empresa responsável; ao clicar, abre os dados de contato.
 export default function Rodape() {
   const [aberto, setAberto] = useState(false)
-
-  useEffect(() => {
-    if (!aberto) return
-    const esc = (e) => e.key === 'Escape' && setAberto(false)
-    window.addEventListener('keydown', esc)
-    return () => window.removeEventListener('keydown', esc)
-  }, [aberto])
 
   return (
     <footer className="rodape">
@@ -26,10 +20,7 @@ export default function Rodape() {
       </button>
 
       {aberto && (
-        <div className="modal" onClick={() => setAberto(false)}>
-          <div className="modal-corpo cartao-empresa" role="dialog" aria-modal="true" aria-labelledby="titulo-empresa"
-               onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="fechar" onClick={() => setAberto(false)} aria-label="Fechar">×</button>
+        <Modal onFechar={() => setAberto(false)} className="cartao-empresa" aria-labelledby="titulo-empresa">
             <p id="titulo-empresa" className="assinatura-marca grande">{EMPRESA.marca}</p>
             <p className="razao-social">{EMPRESA.razaoSocial}</p>
             <dl className="dados-empresa">
@@ -44,8 +35,7 @@ export default function Rodape() {
               <dd><a href={`mailto:${EMPRESA.email}`}>{EMPRESA.email}</a></dd>
             </dl>
             <button type="button" className="primario grande" autoFocus onClick={() => setAberto(false)}>Fechar</button>
-          </div>
-        </div>
+        </Modal>
       )}
     </footer>
   )

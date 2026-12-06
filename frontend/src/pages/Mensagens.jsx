@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
+import Modal from '../components/Modal.jsx'
 
 const LIMITE = 400
 const VAZIA = { texto: '', autor: '', fonte: '', ativa: true }
@@ -73,8 +74,7 @@ export default function Mensagens() {
       </div>
 
       {form && (
-        <div className="modal" onClick={() => setForm(null)}>
-          <form className="modal-corpo formulario" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
+        <Modal onFechar={() => setForm(null)} como="form" className="formulario" onSubmit={salvar}>
             <h3>{form.id ? 'Editar mensagem' : 'Nova mensagem'}</h3>
             <label>Mensagem
               <textarea rows={4} autoFocus maxLength={LIMITE} value={form.texto}
@@ -104,8 +104,7 @@ export default function Mensagens() {
               <button type="button" onClick={() => setForm(null)}>Cancelar</button>
               <button className="primario" type="submit">Salvar</button>
             </div>
-          </form>
-        </div>
+        </Modal>
       )}
     </section>
   )

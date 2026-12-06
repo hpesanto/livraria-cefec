@@ -126,7 +126,12 @@ tr.alerta td { background: var(--amarelo); }
 .barras i { display: block; height: 14px; background: var(--azul); border-radius: 3px; }
 
 .modal { position: fixed; inset: 0; background: #0007; display: grid; place-items: center; z-index: 20; padding: 12px; }
-.modal-corpo { background: #fff; border-radius: 12px; padding: 16px; width: min(640px, 100%); max-height: 90vh; overflow: auto; }
+.modal-corpo { position: relative; background: #fff; border-radius: 12px; padding: 16px; width: min(640px, 100%); max-height: 90vh; overflow: auto; }
+/* botão × dos pop-ups (só eles fecham a janela) */
+.fechar { display: grid; place-items: center; padding: 6px; border: none; background: none; color: var(--cinza); border-radius: 8px; }
+.fechar:hover { background: var(--azul-claro); color: var(--texto); }
+.modal-corpo > .fechar { position: absolute; top: 8px; right: 8px; }
+.modal-corpo > .fechar + h3, .modal-corpo > .fechar + * h3 { padding-right: 36px; }
 .leitor { width: 100%; min-height: 200px; }
 
 /* ---------- login / boas-vindas ---------- */
@@ -262,7 +267,8 @@ textarea { resize: vertical; }
   background: #fff; border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 10px 30px #1d315026; padding: 12px;
   animation: surgir .2s ease-out; }
 .saude-cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: .85rem; }
-.saude-cabecalho .indicador { display: inline-flex; font-size: .8rem; }
+.saude-cabecalho .indicador { display: inline-flex; font-size: .8rem; margin-left: auto; }
+.saude-cabecalho .fechar { padding: 4px; }
 .saude-painel ul { list-style: none; margin: 0; padding: 0; }
 .saude-painel li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--borda); font-size: .88rem; }
 .saude-painel li > i { margin-top: 6px; }
@@ -282,7 +288,6 @@ textarea { resize: vertical; }
 .assinatura-marca.grande { font-size: 2.5rem; margin: 0; text-align: center; }
 
 .cartao-empresa { position: relative; width: min(440px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 24px; }
-.cartao-empresa .fechar { position: absolute; top: 8px; right: 8px; border: none; background: none; font-size: 1.5rem; line-height: 1; padding: 4px 10px; color: var(--cinza); }
 .razao-social { margin: -8px 0 4px; text-align: center; color: var(--cinza); font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; }
 .dados-empresa { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; padding: 14px 16px;
   background: var(--azul-claro); border-radius: 12px; }

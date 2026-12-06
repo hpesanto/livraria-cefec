@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api.js'
 import { primeiroNome } from '../sessao.js'
+import Modal from '../components/Modal.jsx'
 
 // obrigatoria = primeiro acesso ou senha redefinida pelo administrador (tela cheia).
 // Caso contrário, é aberta pelo menu do usuário (janela).
@@ -67,8 +68,6 @@ export default function TrocarSenha({ usuario, obrigatoria, primeiroAcesso, onCo
 
   if (obrigatoria) return <div className="login-pagina so-cartao">{formulario}</div>
   return (
-    <div className="modal" onClick={onCancelar}>
-      <div className="modal-corpo estreito" onClick={(e) => e.stopPropagation()}>{formulario}</div>
-    </div>
+    <Modal onFechar={onCancelar} className="estreito">{formulario}</Modal>
   )
 }

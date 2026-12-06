@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, moeda } from '../api.js'
+import Modal from '../components/Modal.jsx'
 
 const num = (s) => (s === null || s === undefined || s === '' ? null : String(s).replace(',', '.'))
 
@@ -70,8 +71,7 @@ export default function Estoque({ ir }) {
       </table>
 
       {historico && (
-        <div className="modal" onClick={() => setHistorico(null)}>
-          <div className="modal-corpo" onClick={(e) => e.stopPropagation()}>
+        <Modal onFechar={() => setHistorico(null)}>
             <h3>{historico.item.titulo} ({historico.item.condicao.toLowerCase()})</h3>
             <table className="tabela">
               <thead><tr><th>Data</th><th>Tipo</th><th>Qtd</th><th>Custo</th><th>Obs.</th></tr></thead>
@@ -88,8 +88,7 @@ export default function Estoque({ ir }) {
               </tbody>
             </table>
             <button onClick={() => setHistorico(null)}>Fechar</button>
-          </div>
-        </div>
+        </Modal>
       )}
     </section>
   )

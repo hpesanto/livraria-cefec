@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Modal from './Modal.jsx'
 
 /**
  * Lê código de barras pela câmera (celular/webcam).
@@ -52,13 +53,11 @@ export default function BarcodeScanner({ onLeitura, onFechar }) {
   }, [])
 
   return (
-    <div className="modal" onClick={onFechar}>
-      <div className="modal-corpo" onClick={(e) => e.stopPropagation()}>
-        <h3>Aponte para o código de barras</h3>
-        <div ref={ref} className="leitor" />
-        {erro && <p className="erro">{erro}</p>}
-        <button onClick={onFechar}>Fechar</button>
-      </div>
-    </div>
+    <Modal onFechar={onFechar}>
+      <h3>Aponte para o código de barras</h3>
+      <div ref={ref} className="leitor" />
+      {erro && <p className="erro">{erro}</p>}
+      <button onClick={onFechar}>Fechar</button>
+    </Modal>
   )
 }

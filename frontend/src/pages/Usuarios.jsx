@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { PERFIS, inicial, quando, useSessao } from '../sessao.js'
+import Modal from '../components/Modal.jsx'
 
 const semAcento = (s) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '')
 const sugerirLogin = (nome) => semAcento(nome.trim().split(/\s+/)[0] || '').toLowerCase().replace(/[^a-z0-9._-]/g, '')
@@ -85,8 +86,7 @@ export default function Usuarios() {
       </div>
 
       {form && (
-        <div className="modal" onClick={() => setForm(null)}>
-          <form className="modal-corpo estreito formulario" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
+        <Modal onFechar={() => setForm(null)} como="form" className="estreito formulario" onSubmit={salvar}>
             <h3>{form.editando ? `Editar ${form.nome}` : 'Novo usuário'}</h3>
             <label>Nome
               <input autoFocus value={form.nome} onChange={(e) => {
@@ -123,13 +123,11 @@ export default function Usuarios() {
               <button type="button" onClick={() => setForm(null)}>Cancelar</button>
               <button className="primario" type="submit">{form.editando ? 'Salvar' : 'Criar usuário'}</button>
             </div>
-          </form>
-        </div>
+        </Modal>
       )}
 
       {entrega && (
-        <div className="modal" onClick={() => setEntrega(null)}>
-          <div className="modal-corpo estreito" onClick={(e) => e.stopPropagation()}>
+        <Modal className="estreito">
             <h3>{entrega.novo ? `✅ ${entrega.nome} foi cadastrado(a)` : `🔑 Nova senha de ${entrega.nome}`}</h3>
             <p>Entregue estes dados à pessoa (anote ou mostre a tela):</p>
             <div className="entrega-senha">
@@ -137,9 +135,8 @@ export default function Usuarios() {
               <p>Senha provisória <b>{entrega.senha}</b></p>
             </div>
             <p className="dica">No primeiro acesso o sistema pede para criar uma senha pessoal. Esta senha não será mostrada de novo.</p>
-            <button className="primario grande" onClick={() => setEntrega(null)}>Pronto</button>
-          </div>
-        </div>
+            <button className="primario grande" onClick={() => setEntrega(null)}>Pronto, já anotei</button>
+        </Modal>
       )}
     </section>
   )

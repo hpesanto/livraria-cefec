@@ -212,7 +212,7 @@ button.link { background: none; border: none; color: var(--azul); padding: 4px 8
 .assinatura small { display: inline; font-size: .72rem; }
 .assinatura:hover, .assinatura:focus-visible { background: var(--azul-claro); }
 .assinatura:hover .assinatura-marca { color: #a8761c; }
-.assinatura-marca { font-family: 'Dancing Script', 'Brush Script MT', cursive; font-weight: 700; font-size: 1.2rem;
+.assinatura-marca { font-family: 'Dancing Script', 'Brush Script MT', cursive; font-weight: 700; font-size: 1rem;
   line-height: 1; color: var(--azul); transition: color .2s; }
 .assinatura-marca.grande { font-size: 2.5rem; margin: 0; text-align: center; }
 

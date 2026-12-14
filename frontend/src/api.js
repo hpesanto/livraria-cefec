@@ -1,6 +1,11 @@
+// Prefixo da aplicação: "" na raiz do domínio, "/livraria" quando publicada em subpasta
+// (BASE_PATH no build). Todos os endereços da API passam por aqui.
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
+const url = (caminho) => `${BASE}${caminho}`
+
 // A sessão fica num cookie httpOnly: o navegador envia sozinho em toda chamada a /api.
 // Quando a API responde 401 (sessão expirada/encerrada), avisamos o App para voltar ao login.
-async function req(metodo, url, corpo, { form = false, semAvisoSessao = false } = {}) {
+async function req(metodo, caminho, corpo, { form = false, semAvisoSessao = false } = {}) {
   const opts = { method: metodo, headers: {}, credentials: 'same-origin' }
   if (corpo !== undefined) {
     if (form) opts.body = corpo
@@ -11,7 +16,7 @@ async function req(metodo, url, corpo, { form = false, semAvisoSessao = false } 
   }
   let r
   try {
-    r = await fetch(url, opts)
+    r = await fetch(url(caminho), opts)
   } catch {
     throw new Error('Não foi possível falar com o servidor. Verifique a conexão e tente de novo.')
   }
@@ -53,7 +58,7 @@ export const api = {
   // backup (administrador)
   backups: () => req('GET', '/api/backups'),
   backupAgora: () => req('POST', '/api/backups/agora'),
-  urlBackup: (nome) => `/api/backups/arquivos/${encodeURIComponent(nome)}`,
+  urlBackup: (nome) => url(`/api/backups/arquivos/${encodeURIComponent(nome)}`),
   // livros
   isbn: (codigo) => req('GET', `/api/isbn/${encodeURIComponent(codigo)}`),
   livros: (params = {}) => req('GET', `/api/livros${qs(params)}`),
@@ -80,14 +85,14 @@ export const api = {
   // relatórios (administrador)
   relVendas: (params = {}) => req('GET', `/api/relatorios/vendas${qs(params)}`),
   relEstoque: () => req('GET', '/api/relatorios/estoque'),
-  csvVendas: (params = {}) => `/api/relatorios/vendas${qs({ ...params, formato: 'csv' })}`,
-  csvEstoque: () => '/api/relatorios/estoque?formato=csv',
+  csvVendas: (params = {}) => url(`/api/relatorios/vendas${qs({ ...params, formato: 'csv' })}`),
+  csvEstoque: () => url('/api/relatorios/estoque?formato=csv'),
 }
 
 export const moeda = (v) =>
   v === null || v === undefined || v === '' ? '—' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
 export const capaDe = (livro) =>
-  livro?.capa_arquivo ? `/api/uploads/${livro.capa_arquivo}` : livro?.capa_url || null
+  livro?.capa_arquivo ? url(`/api/uploads/${livro.capa_arquivo}`) : livro?.capa_url || null
 
 export const hoje = () => new Date().toLocaleDateString('sv-SE') // AAAA-MM-DD local

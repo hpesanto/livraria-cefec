@@ -44,7 +44,10 @@ services:
       retries: 3
 
   web:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        BASE_PATH: ${BASE_PATH:-/}
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-8080}:80"

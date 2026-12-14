@@ -67,6 +67,20 @@ npm install
 npm run dev                                         # http://localhost:5173 (proxy de /api para :8000)
 ```
 
+### Publicar dentro do site do CEFEC (`/livraria`)
+
+No servidor do site do CEFEC, a livraria roda como mais uma aplicação atrás do mesmo Caddy
+e aparece em `https://<domínio do CEFEC>/livraria/`. No `.env` da livraria:
+
+```ini
+BASE_PATH=/livraria/
+WEB_PORT=127.0.0.1:8082
+```
+
+`docker compose up -d --build` e, no Caddy, o arquivo do site do CEFEC encaminha `/livraria/*`
+para a porta 8082 (modelo e passo a passo no `DEPLOY.md` do repositório `cefec-site`).
+Sem `BASE_PATH`, a aplicação continua na raiz do domínio, como no computador do balcão.
+
 ## Acesso e perfis
 
 | Perfil | Pode |

@@ -3,6 +3,9 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install
 COPY . .
+# Subpasta de publicação (ex.: /livraria/). Padrão: raiz do domínio.
+ARG BASE_PATH=/
+ENV BASE_PATH=$BASE_PATH
 RUN npm run build
 
 FROM nginx:1.27-alpine

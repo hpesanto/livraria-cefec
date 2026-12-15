@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, capaDe, moeda } from '../api.js'
 import BarcodeScanner from '../components/BarcodeScanner.jsx'
+import CameraFoto from '../components/CameraFoto.jsx'
+import { reduzirArquivo } from '../imagem.js'
 import { ehAdmin, useSessao } from '../sessao.js'
 
 const VAZIO = {
@@ -24,6 +26,7 @@ export default function LivroForm({ livroId, isbnInicial, ir }) {
   const [erro, setErro] = useState(null)
   const [buscando, setBuscando] = useState(false)
   const [scanner, setScanner] = useState(false)
+  const [camera, setCamera] = useState(false)
   const [categorias, setCategorias] = useState(CATEGORIAS)
 
   useEffect(() => {
@@ -60,11 +63,17 @@ export default function LivroForm({ livroId, isbnInicial, ir }) {
     } catch (e) { setErro(e.message) } finally { setBuscando(false) }
   }
 
-  function escolherFoto(e) {
+  function usarFoto(arquivo) {
+    if (fotoPreview) URL.revokeObjectURL(fotoPreview)
+    setFoto(arquivo)
+    setFotoPreview(URL.createObjectURL(arquivo))
+  }
+
+  async function escolherFoto(e) {
     const f = e.target.files?.[0]
+    e.target.value = '' // permite escolher o mesmo arquivo de novo
     if (!f) return
-    setFoto(f)
-    setFotoPreview(URL.createObjectURL(f))
+    try { usarFoto(await reduzirArquivo(f)) } catch (err) { setErro(err.message) }
   }
 
   async function salvar(e) {
@@ -122,10 +131,12 @@ export default function LivroForm({ livroId, isbnInicial, ir }) {
       <div className="grade-livro">
         <div className="capa-box">
           {capa ? <img src={capa} alt="capa" /> : <div className="sem-capa grande">📖</div>}
+          <button type="button" onClick={() => setCamera(true)}>📸 Tirar foto</button>
           <label className="botao">
-            📸 Foto do livro
-            <input type="file" accept="image/*" capture="environment" hidden onChange={escolherFoto} />
+            🖼️ Escolher arquivo
+            <input type="file" accept="image/*" hidden onChange={escolherFoto} />
           </label>
+          {foto && <p className="dica">Foto pronta ({Math.max(1, Math.round(foto.size / 1024))} KB) — será gravada ao salvar.</p>}
         </div>
 
         <fieldset className="campos">
@@ -195,6 +206,8 @@ export default function LivroForm({ livroId, isbnInicial, ir }) {
         <button className="primario" type="submit">Salvar</button>
       </div>
 
+      {camera && <CameraFoto onFechar={() => setCamera(false)}
+        onFoto={(f) => { setCamera(false); usarFoto(f) }} />}
       {scanner && <BarcodeScanner onFechar={() => setScanner(false)}
         onLeitura={(c) => { setScanner(false); setLivro((l) => ({ ...l, isbn: c })); buscarIsbn(c) }} />}
     </form>

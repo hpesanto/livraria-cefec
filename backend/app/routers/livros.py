@@ -140,7 +140,8 @@ def inativar(livro_id: int, db: Session = Depends(get_db)):
 
 @router.post("/livros/{livro_id}/capa", response_model=LivroOut)
 async def enviar_capa(livro_id: int, arquivo: UploadFile = File(...), db: Session = Depends(get_db)):
-    """Recebe a foto do livro (ex.: tirada pelo celular), corrige rotação e reduz para 800px."""
+    """Recebe a foto do livro (ex.: tirada pelo celular), corrige rotação e reduz para 800px.
+    O navegador já envia a foto reduzida (frontend/src/imagem.js); aqui é a garantia."""
     livro = _obter(db, livro_id)
     conteudo = await arquivo.read()
     if len(conteudo) > 15 * 1024 * 1024:
@@ -153,7 +154,7 @@ async def enviar_capa(livro_id: int, arquivo: UploadFile = File(...), db: Sessio
     destino = Path(settings.upload_dir)
     destino.mkdir(parents=True, exist_ok=True)
     nome = f"livro-{livro.id}-{uuid.uuid4().hex[:8]}.jpg"
-    img.save(destino / nome, "JPEG", quality=85)
+    img.save(destino / nome, "JPEG", quality=82, optimize=True, progressive=True)  # sem EXIF/GPS
     if livro.capa_arquivo:
         (destino / livro.capa_arquivo).unlink(missing_ok=True)
     livro.capa_arquivo = nome

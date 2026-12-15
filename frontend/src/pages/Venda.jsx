@@ -103,19 +103,21 @@ export default function Venda() {
           </ul>
         )}
 
-        <table className="carrinho">
+        {/* No celular o painel da direita fica no fim da página: avisos também aqui em cima */}
+        {(msg || erro) && <div className="avisos-celular">{msg && <p className="info">{msg}</p>}{erro && <p className="erro">{erro}</p>}</div>}
+        <table className="carrinho responsiva">
           <thead><tr><th>Livro</th><th>Cond.</th><th>Qtd</th><th>Preço</th><th>Total</th></tr></thead>
           <tbody>
             {carrinho.map((x) => (
               <tr key={x.item.id}>
-                <td>{x.livro.titulo}</td>
-                <td>{x.item.condicao === 'NOVO' ? 'Novo' : 'Usado'}</td>
-                <td className="qtd">
-                  <button onClick={() => alterarQtd(x.item.id, -1)}>−</button>{x.quantidade}
-                  <button onClick={() => alterarQtd(x.item.id, 1)}>+</button>
+                <td className="titulo-linha">{x.livro.titulo}</td>
+                <td data-rotulo="Condição">{x.item.condicao === 'NOVO' ? 'Novo' : 'Usado'}</td>
+                <td data-rotulo="Quantidade" className="qtd">
+                  <button onClick={() => alterarQtd(x.item.id, -1)} aria-label="Diminuir quantidade">−</button>{x.quantidade}
+                  <button onClick={() => alterarQtd(x.item.id, 1)} aria-label="Aumentar quantidade">+</button>
                 </td>
-                <td>{moeda(x.item.preco_venda)}</td>
-                <td>{moeda(x.item.preco_venda * x.quantidade)}</td>
+                <td data-rotulo="Preço">{moeda(x.item.preco_venda)}</td>
+                <td data-rotulo="Total"><b>{moeda(x.item.preco_venda * x.quantidade)}</b></td>
               </tr>
             ))}
             {carrinho.length === 0 && <tr><td colSpan={5} className="vazio">Carrinho vazio</td></tr>}
@@ -145,6 +147,20 @@ export default function Venda() {
           {vendasHoje.length === 0 && <li className="vazio">Nenhuma venda ainda hoje.</li>}
         </ul>
       </aside>
+
+      {/* Celular: total, forma de pagamento e Finalizar sempre à vista no rodapé da tela */}
+      {carrinho.length > 0 && (
+        <div className="pdv-barra">
+          <div className="pdv-barra-total">
+            <small>{carrinho.reduce((s, x) => s + x.quantidade, 0)} livro(s)</small>
+            <b>{moeda(total)}</b>
+          </div>
+          <select value={forma} onChange={(e) => setForma(e.target.value)} aria-label="Forma de pagamento">
+            {FORMAS.map(([k, r]) => <option key={k} value={k}>{r}</option>)}
+          </select>
+          <button className="primario" onClick={finalizar}>Finalizar</button>
+        </div>
+      )}
 
       {scanner && <BarcodeScanner onFechar={() => setScanner(false)} onLeitura={(c) => { setScanner(false); aoEnter(c) }} />}
     </section>

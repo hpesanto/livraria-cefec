@@ -322,6 +322,51 @@ textarea { resize: vertical; }
   .lista-livros { grid-template-columns: 1fr; }
 }
 
+/* ─── Celular: tabelas em cartões, barra fixa da venda, campos e botões maiores ─── */
+.pdv-barra, .avisos-celular { display: none; }
+@media (max-width: 800px) {
+  /* 16 px evita o zoom automático do iPhone ao tocar num campo */
+  input, textarea, select { font-size: 16px; }
+  button { min-height: 40px; }
+
+  /* Tabelas "responsiva": cada linha vira um cartão; o rótulo vem de data-rotulo */
+  table.responsiva, table.responsiva tbody { display: block; background: transparent; border-radius: 0; overflow: visible; }
+  table.responsiva thead { display: none; }
+  table.responsiva tr {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px;
+    background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
+  }
+  table.responsiva tr.alerta { background: var(--amarelo); }
+  table.responsiva tr.alerta td { background: transparent; }
+  table.responsiva td { display: block; padding: 2px 0; border: 0; }
+  table.responsiva td[data-rotulo]::before {
+    content: attr(data-rotulo); display: block; font-size: .72rem; color: var(--cinza);
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  table.responsiva td.titulo-linha, table.responsiva td.acoes-linha, table.responsiva td.detalhe-linha,
+  table.responsiva td.vazio { grid-column: 1 / -1; }
+  table.responsiva td.titulo-linha { font-weight: 600; padding-bottom: 6px; }
+  table.responsiva td.titulo-linha code { word-break: break-all; }
+  table.responsiva td.acoes-linha { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; }
+  .acoes-linha button { padding: 8px 12px; font-size: .9rem; }
+
+  /* Venda */
+  .qtd { display: flex; align-items: center; gap: 4px; }
+  .qtd button { min-width: 40px; padding: 6px 0; margin: 0 6px 0 0; font-size: 1.1rem; }
+  .qtd button + button { margin: 0 0 0 6px; }
+  .vendas-hoje button { padding: 8px 12px; font-size: .85rem; }
+  .avisos-celular { display: block; }
+  .pdv-barra {
+    display: flex; align-items: center; gap: 8px;
+    position: sticky; bottom: 0; z-index: 5; margin: 0 -16px -16px; padding: 10px 16px;
+    background: #fff; border-top: 1px solid var(--borda); box-shadow: 0 -4px 14px #0001;
+  }
+  .pdv-barra-total { display: flex; flex-direction: column; line-height: 1.15; margin-right: auto; }
+  .pdv-barra-total b { font-size: 1.3rem; }
+  .pdv-barra select { width: auto; max-width: 42%; padding: 8px; border: 1px solid var(--borda); border-radius: 8px; background: #fff; }
+  .pdv-barra .primario { padding: 10px 16px; font-weight: 700; }
+}
+
 /* Janelas baixas (notebooks, zoom do Windows): tudo um pouco mais compacto para caber sem rolar */
 @media (max-height: 700px) {
   .login-acolhida blockquote { font-size: 1.35rem; }

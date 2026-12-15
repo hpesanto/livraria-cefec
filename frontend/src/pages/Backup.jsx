@@ -105,19 +105,19 @@ export default function Backup() {
 
       <h3>Arquivos neste computador</h3>
       {dados.arquivos.length === 0 ? <p className="vazio">Nenhum arquivo de backup ainda.</p> : (
-        <table className="tabela">
+        <table className="tabela responsiva">
           <thead><tr><th>Arquivo</th><th>Tamanho</th><th>Criado em</th><th /></tr></thead>
           <tbody>
             {dados.arquivos.map((a) => (
               <tr key={a.nome}>
-                <td>
+                <td className="titulo-linha">
                   <code>{a.nome}</code>{' '}
                   {a.criptografado && <span className="etiqueta">🔒</span>}{' '}
                   {a.seguranca && <span className="etiqueta alerta">antes de restaurar</span>}
                 </td>
-                <td>{tamanho(a.tamanho)}</td>
-                <td>{quando(a.criado_em)}</td>
-                <td><a href={api.urlBackup(a.nome)} download>Baixar</a></td>
+                <td data-rotulo="Tamanho">{tamanho(a.tamanho)}</td>
+                <td data-rotulo="Criado em">{quando(a.criado_em)}</td>
+                <td className="acoes-linha"><a href={api.urlBackup(a.nome)} download>Baixar</a></td>
               </tr>
             ))}
           </tbody>
@@ -126,16 +126,16 @@ export default function Backup() {
 
       <h3>Histórico</h3>
       {dados.historico.length === 0 ? <p className="vazio">Nenhuma execução registrada.</p> : (
-        <table className="tabela">
+        <table className="tabela responsiva">
           <thead><tr><th>Início</th><th>Motivo</th><th>Resultado</th><th>Duração</th><th>Detalhes</th></tr></thead>
           <tbody>
             {dados.historico.map((h) => (
               <tr key={h.inicio}>
-                <td>{quando(h.inicio)}</td>
-                <td>{motivo(h.motivo)}</td>
-                <td><span className={`etiqueta ${h.status === 'ok' ? 'ativa' : 'alerta'}`}>{h.status === 'ok' ? 'OK' : 'Falhou'}</span></td>
-                <td>{h.duracao_s != null ? `${h.duracao_s} s` : '—'}</td>
-                <td>
+                <td className="titulo-linha">{quando(h.inicio)}</td>
+                <td data-rotulo="Motivo">{motivo(h.motivo)}</td>
+                <td data-rotulo="Resultado"><span className={`etiqueta ${h.status === 'ok' ? 'ativa' : 'alerta'}`}>{h.status === 'ok' ? 'OK' : 'Falhou'}</span></td>
+                <td data-rotulo="Duração">{h.duracao_s != null ? `${h.duracao_s} s` : '—'}</td>
+                <td className="detalhe-linha">
                   {h.status === 'ok'
                     ? <small>{tamanho(h.tamanho)} · {h.fotos} foto(s) · {h.enviado_nuvem ? 'enviado à nuvem' : 'só local'}</small>
                     : <small className="erro-texto">Etapa “{h.etapa}”: {h.mensagem}</small>}

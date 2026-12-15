@@ -1,7 +1,9 @@
 // Prefixo da aplicação: "" na raiz do domínio, "/livraria" quando publicada em subpasta
 // (BASE_PATH no build). Todos os endereços da API passam por aqui.
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
-const url = (caminho) => `${BASE}${caminho}`
+// Use sempre urlApi() para chamar a API fora de req() — nunca '/api/...' direto.
+export const urlApi = (caminho) => `${BASE}${caminho}`
+const url = urlApi
 
 // A sessão fica num cookie httpOnly: o navegador envia sozinho em toda chamada a /api.
 // Quando a API responde 401 (sessão expirada/encerrada), avisamos o App para voltar ao login.

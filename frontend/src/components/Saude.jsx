@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import Icone from './Icone.jsx'
+import { urlApi } from '../api.js'
 
 // Indicadores de saúde do sistema no rodapé (consulta /api/health a cada 30 s).
 const INTERVALO_MS = 30_000
@@ -28,7 +29,7 @@ export default function Saude() {
   const verificar = useCallback(async () => {
     setVerificando(true)
     try {
-      const r = await fetch('/api/health', { cache: 'no-store' })
+      const r = await fetch(urlApi('/api/health'), { cache: 'no-store' })
       const j = await r.json() // 503 também traz o detalhe em JSON
       setDados(j)
     } catch {

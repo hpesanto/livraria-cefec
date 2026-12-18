@@ -1,4 +1,4 @@
-"""Modelo de dados da Livraria CEFEC.
+"""Modelo de dados da Livraria Leopoldo Machado (CEFEC).
 
 Livro          -> a obra (catálogo): ISBN, título, autor/médium, espírito, editora...
 ItemEstoque    -> a obra numa condição (NOVO ou USADO), com preço, custo e quantidade

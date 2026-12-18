@@ -1,4 +1,4 @@
-"""Restaura um backup da Livraria CEFEC (banco + fotos).
+"""Restaura um backup da Livraria Leopoldo Machado (banco + fotos).
 
 Normalmente chamado pelo restaurar.bat (que para a API antes e sobe depois):
     python restaurar.py /backups/arquivos/livraria-AAAA-MM-DD_HHMMSS.tar.gz.gpg

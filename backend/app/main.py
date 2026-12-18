@@ -23,9 +23,9 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Livraria CEFEC", version="0.3.0", lifespan=lifespan,
+app = FastAPI(title="Livraria Leopoldo Machado", version="0.3.0", lifespan=lifespan,
               docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None,
-              description="Cadastro, estoque e vendas da livraria espírita do CEFEC")
+              description="Cadastro, estoque e vendas da Livraria Leopoldo Machado, do CEFEC")
 
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(","),
                    allow_methods=["*"], allow_headers=["*"])

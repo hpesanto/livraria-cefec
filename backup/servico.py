@@ -1,4 +1,4 @@
-"""Serviço de backup da Livraria CEFEC.
+"""Serviço de backup da Livraria Leopoldo Machado (CEFEC).
 
 Roda em um container próprio. Na hora agendada (BACKUP_AGENDA, formato cron) ou
 quando o administrador pede pela tela:
@@ -133,7 +133,7 @@ def fazer_backup(motivo: str = "agendado", nuvem: bool = True, sufixo: str = "")
 
             manifesto = {
                 "formato": 1,
-                "aplicacao": "Livraria CEFEC",
+                "aplicacao": "Livraria Leopoldo Machado",
                 "criado_em": inicio.isoformat(),
                 "motivo": motivo,
                 "banco": BANCO,

@@ -5,6 +5,7 @@ import Backup from './pages/Backup.jsx'
 import Icone from './components/Icone.jsx'
 import MenuLateral, { secoesVisiveis } from './components/MenuLateral.jsx'
 import Rodape from './components/Rodape.jsx'
+import logoBranco from './assets/logo-livraria-branco.png'
 import Catalogo from './pages/Catalogo.jsx'
 import Estoque from './pages/Estoque.jsx'
 import LivroForm from './pages/LivroForm.jsx'
@@ -93,7 +94,8 @@ export default function App() {
           <button className="botao-menu" onClick={alternarMenu} aria-label="Menu" aria-expanded={ehCelular() ? menuAberto : !recolhido}>
             <Icone nome={menuAberto ? 'fechar' : 'menu'} tamanho={22} />
           </button>
-          <strong>📚 Livraria CEFEC</strong>
+          <img className="topo-logo" src={logoBranco} alt="" />
+          <strong className="topo-nome">Livraria <span>Leopoldo Machado</span></strong>
         </div>
         <div className="usuario-topo">
           <span className="avatar pequeno">{inicial(usuario.nome)}</span>

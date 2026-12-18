@@ -1,6 +1,7 @@
-# Livraria CEFEC
+# Livraria Leopoldo Machado
 
-Aplicação para registrar o catálogo, o estoque e as vendas da livraria espírita do CEFEC
+Aplicação para registrar o catálogo, o estoque e as vendas da Livraria Leopoldo Machado,
+a livraria espírita do CEFEC — Centro Espírita Fé, Esperança e Caridade
 (livros novos e usados).
 
 **Stack:** Python 3.12 · FastAPI · SQLAlchemy 2 · PostgreSQL 16 · React 18 + Vite · Nginx · Docker Compose

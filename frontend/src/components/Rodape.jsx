@@ -13,6 +13,11 @@ export default function Rodape() {
     <footer className="rodape">
       <Saude />
 
+      <p className="rodape-cefec" title="Centro Espírita Fé, Esperança e Caridade">
+        Livraria do <span className="cefec-longo">Centro Espírita Fé, Esperança e Caridade (CEFEC)</span>
+        <span className="cefec-curto">CEFEC</span>
+      </p>
+
       <button type="button" className="assinatura" onClick={() => setAberto(true)}
               title={`Desenvolvido por ${EMPRESA.razaoSocial}`} aria-haspopup="dialog">
         <small>desenvolvido por</small>

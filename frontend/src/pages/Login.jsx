@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api.js'
 import { MAXIMAS, esquecer, inicial, lembrar, lerLembrado, saudacao } from '../sessao.js'
+import logo from '../assets/logo-livraria.png'
+import logoBranco from '../assets/logo-livraria-branco.png'
 
 export default function Login({ onEntrar, aviso }) {
   const lembrado = useMemo(lerLembrado, [])
@@ -51,8 +53,8 @@ export default function Login({ onEntrar, aviso }) {
     <div className="login-pagina">
       <section className="login-acolhida" aria-hidden="true">
         <div className="login-marca">
-          <span className="login-logo">📚</span>
-          <div><strong>Livraria CEFEC</strong><small>Livros que iluminam caminhos</small></div>
+          <img className="login-logo" src={logoBranco} alt="" />
+          <div><strong>Livraria Leopoldo Machado</strong><small>Livros que iluminam caminhos</small></div>
         </div>
         {maxima ? (
           <blockquote key={maxima.texto}>
@@ -61,13 +63,14 @@ export default function Login({ onEntrar, aviso }) {
             {maxima.fonte && <small className="fonte-mensagem">{maxima.fonte}</small>}
           </blockquote>
         ) : <blockquote aria-hidden="true" />}
-        <p className="login-rodape">Cadastro, estoque e vendas da livraria espírita</p>
+        <p className="login-rodape">Cadastro, estoque e vendas da livraria espírita do
+          <br />Centro Espírita Fé, Esperança e Caridade (CEFEC)</p>
       </section>
 
       <form className="login-cartao" onSubmit={entrar} noValidate>
         <div className="login-marca so-celular">
-          <span className="login-logo">📚</span>
-          <div><strong>Livraria CEFEC</strong></div>
+          <img className="login-logo" src={logo} alt="" />
+          <div><strong>Livraria Leopoldo Machado</strong><small>Centro Espírita Fé, Esperança e Caridade</small></div>
         </div>
         <p className="login-saudacao">{emoji} {texto}!</p>
         <h1>{conhecido ? `Que bom te ver de novo, ${lembrado.nome}!` : 'Que alegria ter você aqui'}</h1>
